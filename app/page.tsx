@@ -52,9 +52,12 @@ export default function Home() {
             <div className="flex flex-col sm:flex-row items-center justify-center gap-3 pt-2">
               <Button asChild size="lg">
                 <Link href="/auth/login">
-                  Commencer
+                  Espace client
                   <ArrowRight className="ml-2 h-4 w-4" />
                 </Link>
+              </Button>
+              <Button asChild size="lg" variant="outline">
+                <a href="https://www.infracyb.fr/autodiagnostic">Faire l&apos;autodiagnostic gratuit</a>
               </Button>
             </div>
           </div>

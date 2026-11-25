@@ -300,10 +300,10 @@ const CRACompliancePage = () => {
               </CardTitle>
             </CardHeader>
             <CardContent className="space-y-3">
-              <Button variant="outline" size="sm" className="w-full justify-start" asChild><Link href="/strategie">
+              <Button variant="outline" size="sm" className="w-full justify-start" asChild><a href="https://www.infracyb.fr/autodiagnostic">
                 <Download className="h-4 w-4 mr-2" />
                 Checklist d'évaluation CRA
-              </Link></Button>
+              </a></Button>
               <Button variant="outline" size="sm" className="w-full justify-start" asChild><Link href="/dashboard/policy-templates">
                 <Download className="h-4 w-4 mr-2" />
                 Template de documentation technique

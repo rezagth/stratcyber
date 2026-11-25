@@ -213,10 +213,10 @@ export default function ISO27001Documentation() {
                     <Download className="h-4 w-4 mr-2" />
                     Norme ISO 27001:2022
                   </a></Button>
-                  <Button variant="outline" className="w-full justify-start" asChild><Link href="/strategie">
+                  <Button variant="outline" className="w-full justify-start" asChild><a href="https://www.infracyb.fr/autodiagnostic">
                     <CheckCircle className="h-4 w-4 mr-2" />
                     Gap analysis template
-                  </Link></Button>
+                  </a></Button>
                   <Button variant="outline" className="w-full justify-start" asChild><Link href="/dashboard/policy-templates">
                     <FileText className="h-4 w-4 mr-2" />
                     Kit de documentation SMSI

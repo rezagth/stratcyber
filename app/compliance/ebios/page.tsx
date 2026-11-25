@@ -290,10 +290,10 @@ export default function EBIOSDocumentation() {
                     <FileText className="h-4 w-4 mr-2" />
                     Boîte à outils
                   </a></Button>
-                  <Button variant="outline" className="w-full justify-start" asChild><Link href="/strategie">
+                  <Button variant="outline" className="w-full justify-start" asChild><a href="https://www.infracyb.fr/autodiagnostic">
                     <BarChart3 className="h-4 w-4 mr-2" />
                     Tables de risques
-                  </Link></Button>
+                  </a></Button>
                 </CardContent>
               </Card>
 

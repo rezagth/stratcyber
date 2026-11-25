@@ -285,18 +285,18 @@ const SupplyChainSecurityPage = () => {
               </CardTitle>
             </CardHeader>
             <CardContent className="space-y-3">
-              <Button variant="outline" size="sm" className="w-full justify-start" asChild><Link href="/strategie">
+              <Button variant="outline" size="sm" className="w-full justify-start" asChild><a href="https://www.infracyb.fr/autodiagnostic">
                 <Download className="h-4 w-4 mr-2" />
                 Questionnaire fournisseur IT critique
-              </Link></Button>
-              <Button variant="outline" size="sm" className="w-full justify-start" asChild><Link href="/strategie">
+              </a></Button>
+              <Button variant="outline" size="sm" className="w-full justify-start" asChild><a href="https://www.infracyb.fr/autodiagnostic">
                 <Download className="h-4 w-4 mr-2" />
                 Évaluation sous-traitant métier
-              </Link></Button>
-              <Button variant="outline" size="sm" className="w-full justify-start" asChild><Link href="/strategie">
+              </a></Button>
+              <Button variant="outline" size="sm" className="w-full justify-start" asChild><a href="https://www.infracyb.fr/autodiagnostic">
                 <Download className="h-4 w-4 mr-2" />
                 Grille de scoring automatisée
-              </Link></Button>
+              </a></Button>
             </CardContent>
           </Card>
 

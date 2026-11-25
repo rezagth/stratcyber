@@ -177,10 +177,10 @@ export default function NIS2Documentation() {
                     <Download className="h-4 w-4 mr-2" />
                     Guide NIS2 complet
                   </a></Button>
-                  <Button variant="outline" className="w-full justify-start" asChild><Link href="/strategie">
+                  <Button variant="outline" className="w-full justify-start" asChild><a href="https://www.infracyb.fr/autodiagnostic">
                     <CheckCircle className="h-4 w-4 mr-2" />
                     Auto-évaluation conformité
-                  </Link></Button>
+                  </a></Button>
                   <Button variant="outline" className="w-full justify-start" asChild><Link href="/dashboard/policy-templates">
                     <AlertTriangle className="h-4 w-4 mr-2" />
                     Modèle notification incident

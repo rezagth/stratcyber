@@ -236,10 +236,10 @@ export default function DORADocumentation() {
                     <Download className="h-4 w-4 mr-2" />
                     Guide DORA complet
                   </a></Button>
-                  <Button variant="outline" className="w-full justify-start" asChild><Link href="/strategie">
+                  <Button variant="outline" className="w-full justify-start" asChild><a href="https://www.infracyb.fr/autodiagnostic">
                     <CheckCircle className="h-4 w-4 mr-2" />
                     Matrice d'auto-évaluation
-                  </Link></Button>
+                  </a></Button>
                   <Button variant="outline" className="w-full justify-start" asChild><Link href="/dashboard/policy-templates">
                     <Target className="h-4 w-4 mr-2" />
                     Template plan TLPT

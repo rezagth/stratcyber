@@ -10,8 +10,8 @@ import { IntegratedLayout } from '@/components/layout/integrated-layout';
 import { Toaster } from '@/components/ui/sonner';
 
 export const metadata = {
-  title: 'StratCyber',
-  description: 'Plateforme d\'audit de cybersécurité',
+  title: { default: 'StratCyber — pilotage cybersécurité et conformité des PME, par InfraCyb', template: '%s · StratCyber' },
+  description: 'Guides NIS 2, RGPD, DORA, ISO 27001 et outils de pilotage de la cybersécurité des PME, par InfraCyb (RSSI externalisé). Autodiagnostic gratuit en 10 questions.',
 };
 
 export default function RootLayout({
