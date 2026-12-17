@@ -1,4 +1,5 @@
 import { prisma } from '@/lib/db';
+import { latestReviewPerSystem, overdueAccessReviews } from '@/lib/access-reviews/overdue';
 import { buildGovernanceDashboard } from '@/lib/governance/dashboard';
 import { buildBudgetDashboard } from '@/lib/budget/dashboard';
 import { buildTrainingDashboard } from '@/lib/training/dashboard';
@@ -17,7 +18,7 @@ const MONTH_LABELS = [
 export async function buildMonthlyReportData(organizationId: string, month: number, year: number) {
   const organization = await prisma.organization.findFirst({
     where: { id: organizationId },
-    select: { id: true, name: true, sector: true, size: true, missionScope: true },
+    select: { id: true, name: true, sector: true, size: true, missionScope: true, serviceStatus: true, serviceCadenceDays: true, serviceLead: true },
   });
   if (!organization) return null;
 
@@ -28,6 +29,7 @@ export async function buildMonthlyReportData(organizationId: string, month: numb
     governance, budget, training,
     vulnerabilities, policies, securityAnswers, suppliers,
     incidentsInPeriod, actionsCompletedInPeriod,
+    assets, criticalServices, accessReviews,
   ] = await Promise.all([
     buildGovernanceDashboard(organizationId),
     buildBudgetDashboard(organizationId, year),
@@ -46,6 +48,9 @@ export async function buildMonthlyReportData(organizationId: string, month: numb
       select: { title: true, category: true, proofDate: true },
       orderBy: { proofDate: 'asc' },
     }),
+    prisma.organizationAsset.findMany({ where: { organizationId, status: 'Actif' }, select: { name: true, assetType: true, criticality: true, internetExposed: true } }),
+    prisma.criticalBusinessService.findMany({ where: { organizationId, status: 'Actif' }, select: { name: true, criticality: true, rtoHours: true, rpoHours: true, lastExerciseAt: true, nextExerciseAt: true } }),
+    prisma.accessReview.findMany({ where: { organizationId }, orderBy: { reviewDate: 'desc' }, select: { systemName: true, reviewDate: true, nextReviewDate: true, privilegedAccounts: true, inactiveAccounts: true, mfaCoveragePercent: true, status: true } }),
   ]);
 
   const reviewLate = (lastReviewDate: Date | null) => {
@@ -79,6 +84,20 @@ export async function buildMonthlyReportData(organizationId: string, month: numb
     },
     incidentsInPeriod,
     actionsCompletedInPeriod,
+    resilience: {
+      assets: { total: assets.length, internetExposed: assets.filter((a) => a.internetExposed).length, critical: assets.filter((a) => a.criticality === 'Critique').length },
+      criticalServices: criticalServices.map((s) => ({ ...s, exerciseOverdue: Boolean(s.nextExerciseAt && s.nextExerciseAt.getTime() < Date.now()) })),
+    },
+    accessReviews: (() => {
+      const overdue = new Set(overdueAccessReviews(accessReviews).map((r) => r.systemName));
+      const current = latestReviewPerSystem(accessReviews);
+      return {
+        total: current.length,
+        open: current.filter((r) => r.status !== 'Terminé').length,
+        overdue: overdue.size,
+        items: current.map((r) => ({ ...r, reviewOverdue: overdue.has(r.systemName) })),
+      };
+    })(),
   };
 }
 

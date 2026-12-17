@@ -58,6 +58,12 @@ model Organization {
   // ce qui ne l'est pas).
   missionScope String?
 
+  // Pilotage de la mission RSSI externalisée : cadence de suivi et référent interne.
+  // Les réunions GovernanceMeeting restent la source de vérité pour les points réalisés.
+  serviceStatus       String   @default("À cadrer") // À cadrer | Actif | En pause | Terminé
+  serviceCadenceDays  Int      @default(30)
+  serviceLead         String?
+
   // Test d'applicabilité réglementaire (module A) : indicatif, à confirmer avec un
   // juriste. La transposition française de NIS2 n'est pas finalisée à ce jour.
   nis2Applicability String?   // 'Oui' | 'Non' | 'Incertain'
@@ -95,6 +101,11 @@ model Organization {
   suppliers Supplier[]
   budgetEnvelopes BudgetEnvelope[]
   budgetExpenses  BudgetExpense[]
+  craProducts CRAProduct[]
+  assets OrganizationAsset[]
+  criticalServices CriticalBusinessService[]
+  cisoTasks CisoServiceTask[]
+  accessReviews AccessReview[]
 }
 
 // Contact côté client (module A). Un seul contact principal par organisation à la fois
@@ -1225,6 +1236,7 @@ model GovernanceMeeting {
   title       String
   meetingDate DateTime
   attendees   String?  // texte libre : noms et fonctions des participants
+  agenda      String?  // ordre du jour préparé par le RSSI avant la réunion
   summary     String?  // compte rendu : sujets abordés, décisions prises
 
   status String @default("Brouillon") // 'Brouillon' | 'À valider' | 'Validé'
@@ -1341,4 +1353,151 @@ model BudgetExpense {
 
   @@index([organizationId])
   @@index([organizationId, fiscalYear])
+}
+
+// Module CRA : préparation et preuves suivies par produit et version, distinctes
+// des contrôles organisationnels génériques. Les décisions de périmètre/classe
+// restent saisies et validées par un humain.
+model CRAProduct {
+  id              String   @id @default(uuid())
+  organizationId  String
+  organization    Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  name            String
+  version         String?
+  productRole     String   @default("Fabricant") // Fabricant | Importateur | Distributeur | Autre
+  description     String?
+  intendedPurpose String?
+  marketStatus    String   @default("Préparation") // Préparation | Commercialisé | Retiré
+  applicability   String   @default("À déterminer") // À déterminer | Dans le périmètre | Hors périmètre
+  applicabilityRationale String?
+  productClass    String   @default("À déterminer") // À déterminer | Important I | Important II | Critique | Standard | Hors périmètre
+  conformityRoute String?
+  supportEndDate  DateTime?
+  sbomReference   String?
+  technicalFileReference String?
+  declarationReference String?
+  requirements    CRAProductRequirement[]
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
+
+  @@index([organizationId])
+  @@index([organizationId, applicability])
+}
+
+model CRAProductRequirement {
+  id          String   @id @default(uuid())
+  productId   String
+  product     CRAProduct @relation(fields: [productId], references: [id], onDelete: Cascade)
+  code        String
+  article     String
+  group       String
+  title       String
+  description String
+  status      String   @default("À évaluer") // À évaluer | En cours | À corriger | Documenté | Non applicable
+  owner       String?
+  dueDate     DateTime?
+  notes       String?
+  evidenceLabel String?
+  evidenceSource String?
+  evidenceUrl String?
+  evidenceDate DateTime?
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  @@unique([productId, code])
+  @@index([productId, status])
+}
+
+// Cartographie opérationnelle du SI suivie par le RSSI externalisé. Ces fiches
+// sont déclaratives et doivent être validées par le client; elles ne remplacent
+// pas une découverte automatique de parc.
+model OrganizationAsset {
+  id                 String   @id @default(uuid())
+  organizationId     String
+  organization       Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  name               String
+  assetType          String   @default("Application")
+  environment        String?
+  criticality        String   @default("Moyenne")
+  owner              String?
+  provider           String?
+  dataClassification String?
+  internetExposed    Boolean  @default(false)
+  status             String   @default("Actif")
+  lastReviewedAt     DateTime?
+  notes              String?
+  createdAt          DateTime @default(now())
+  updatedAt          DateTime @updatedAt
+
+  @@index([organizationId, status])
+  @@index([organizationId, criticality])
+}
+
+// BIA légère: service métier, objectifs de reprise et dernier exercice. Les
+// valeurs RTO/RPO sont des objectifs décidés avec le client, jamais calculés.
+model CriticalBusinessService {
+  id                 String   @id @default(uuid())
+  organizationId     String
+  organization       Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  name               String
+  owner              String?
+  criticality        String   @default("Moyenne")
+  rtoHours           Int?
+  rpoHours           Int?
+  dependencies       String?
+  recoveryProcedure  String?
+  lastExerciseAt     DateTime?
+  nextExerciseAt     DateTime?
+  exerciseResult     String?
+  status             String   @default("Actif")
+  createdAt          DateTime @default(now())
+  updatedAt          DateTime @updatedAt
+
+  @@index([organizationId, status])
+  @@index([organizationId, nextExerciseAt])
+}
+
+// Travail propre au RSSI externalisé (préparation, réunions, livrables et relances),
+// distinct des actions techniques du plan de traitement client.
+model CisoServiceTask {
+  id             String   @id @default(uuid())
+  organizationId String
+  organization   Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  title          String
+  description    String?
+  category       String   @default("Mission RSSI")
+  priority       String   @default("Normale")
+  status         String   @default("À faire")
+  owner          String?
+  dueDate        DateTime?
+  completedAt    DateTime?
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @updatedAt
+
+  @@index([organizationId, status, dueDate])
+  @@index([status, dueDate])
+}
+
+// Revue périodique des accès privilégiés et comptes d'un système client.
+// Les volumes et résultats sont déclaratifs tant qu'aucun connecteur n'est activé.
+model AccessReview {
+  id                    String   @id @default(uuid())
+  organizationId        String
+  organization          Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  systemName            String
+  identityProvider      String?
+  owner                 String?
+  reviewDate            DateTime
+  nextReviewDate        DateTime?
+  reviewedAccounts      Int?
+  privilegedAccounts   Int?
+  inactiveAccounts     Int?
+  mfaCoveragePercent   Int?
+  status                String   @default("À traiter")
+  findings              String?
+  createdAt             DateTime @default(now())
+  updatedAt             DateTime @updatedAt
+
+  @@index([organizationId, nextReviewDate])
+  @@index([organizationId, status])
 }

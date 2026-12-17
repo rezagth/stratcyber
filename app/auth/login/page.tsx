@@ -162,6 +162,11 @@ export default function LoginPage() {
               )}
             </Button>
           </form>
+          <p className="mt-6 text-center text-xs text-muted-foreground">
+            <a href="/legal" className="hover:underline">Mentions légales</a>
+            {' · '}
+            <a href="/confidentialite" className="hover:underline">Politique de confidentialité</a>
+          </p>
         </div>
       </main>
     </div>

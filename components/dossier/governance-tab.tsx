@@ -1,6 +1,7 @@
 'use client';
 
 import { useEffect, useState } from 'react';
+import Link from 'next/link';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -18,10 +19,13 @@ type Dashboard = {
   controls: { total: number; byStatus: Record<string, number> };
   nextCommittee: { id: string; title: string; meetingDate: string } | null;
   lastAnnualReview: { id: string; title: string; meetingDate: string; status: string } | null;
+  nextServiceReview: { id: string; title: string; meetingDate: string; status: string } | null;
+  lastServiceReview: { id: string; title: string; meetingDate: string; status: string } | null;
+  agendaSuggestions: string[];
 };
 type Meeting = {
   id: string; type: string; title: string; meetingDate: string; attendees: string | null;
-  summary: string | null; status: string; validatedByName: string | null; validatedAt: string | null;
+  agenda: string | null; summary: string | null; status: string; validatedByName: string | null; validatedAt: string | null;
 };
 type Training = { id: string; participantName: string; role: string | null; trainingTitle: string; completedAt: string; evidenceLink: string | null };
 
@@ -37,7 +41,7 @@ export function GovernanceTab({ organizationId }: { organizationId: string }) {
   const [trainings, setTrainings] = useState<Training[] | null>(null);
   const [feedback, setFeedback] = useState<string | null>(null);
 
-  const [newMeeting, setNewMeeting] = useState({ type: 'Comité', title: '', meetingDate: '', attendees: '', summary: '' });
+  const [newMeeting, setNewMeeting] = useState({ type: 'Point RSSI', title: '', meetingDate: '', attendees: '', agenda: '', summary: '' });
   const [newTraining, setNewTraining] = useState({ participantName: '', role: '', trainingTitle: '', completedAt: '', evidenceLink: '' });
 
   const load = () => {
@@ -52,7 +56,7 @@ export function GovernanceTab({ organizationId }: { organizationId: string }) {
       method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(newMeeting),
     });
     if (!res.ok) { setFeedback((await res.json()).error ?? 'Échec de la création.'); return; }
-    setNewMeeting({ type: 'Comité', title: '', meetingDate: '', attendees: '', summary: '' });
+    setNewMeeting({ type: 'Point RSSI', title: '', meetingDate: '', attendees: '', agenda: '', summary: '' });
     load();
   }
 
@@ -94,6 +98,11 @@ export function GovernanceTab({ organizationId }: { organizationId: string }) {
             <div><p className="text-muted-foreground">Incidents ouverts</p><p className="text-xl font-semibold">{dashboard.incidents.open}</p><p className="text-xs text-muted-foreground">{dashboard.incidents.withLateDeadline} échéance(s) NIS2 en retard</p></div>
             <div><p className="text-muted-foreground">Contrôles conformes</p><p className="text-xl font-semibold">{dashboard.controls.byStatus['Conforme'] ?? 0}</p><p className="text-xs text-muted-foreground">sur {dashboard.controls.total} au total</p></div>
             <div className="sm:col-span-2">
+              <p className="text-muted-foreground">Prochain point RSSI</p>
+              <p>{dashboard.nextServiceReview ? `${dashboard.nextServiceReview.title} — ${new Date(dashboard.nextServiceReview.meetingDate).toLocaleDateString('fr-FR')}` : 'Aucun point planifié'}</p>
+              <p className="mt-1 text-xs text-muted-foreground">{dashboard.lastServiceReview ? `Dernier point validé le ${new Date(dashboard.lastServiceReview.meetingDate).toLocaleDateString('fr-FR')}` : 'Aucun point RSSI validé à ce jour'}</p>
+            </div>
+            <div className="sm:col-span-2">
               <p className="text-muted-foreground">Prochain comité</p>
               <p>{dashboard.nextCommittee ? `${dashboard.nextCommittee.title} — ${new Date(dashboard.nextCommittee.meetingDate).toLocaleDateString('fr-FR')}` : 'Aucun planifié'}</p>
             </div>
@@ -106,7 +115,7 @@ export function GovernanceTab({ organizationId }: { organizationId: string }) {
       )}
 
       <div>
-        <h3 className="mb-3 text-sm font-medium">Comités et revue annuelle</h3>
+        <h3 className="mb-3 text-sm font-medium">Points RSSI, comités et revue annuelle</h3>
         <ul className="space-y-3">
           {meetings?.map((m) => (
             <li key={m.id}>
@@ -127,6 +136,7 @@ export function GovernanceTab({ organizationId }: { organizationId: string }) {
                   </p>
                 </CardHeader>
                 <CardContent className="space-y-2">
+                  {m.status !== 'Validé' ? <div><Label htmlFor={`agenda-${m.id}`}>Ordre du jour</Label><Textarea id={`agenda-${m.id}`} rows={3} placeholder="Ordre du jour à préparer" defaultValue={m.agenda ?? ''} onBlur={(e) => { if (e.target.value !== (m.agenda ?? '')) updateMeeting(m.id, { agenda: e.target.value }); }} /></div> : m.agenda && <div className="rounded-md bg-muted/40 p-3"><p className="mb-1 text-xs font-medium">Ordre du jour</p><p className="whitespace-pre-wrap text-sm">{m.agenda}</p></div>}
                   {m.status !== 'Validé' ? (
                     <Textarea rows={2} placeholder="Compte rendu" defaultValue={m.summary ?? ''}
                       onBlur={(e) => { if (e.target.value !== (m.summary ?? '')) updateMeeting(m.id, { summary: e.target.value }); }} />
@@ -143,20 +153,21 @@ export function GovernanceTab({ organizationId }: { organizationId: string }) {
         </ul>
 
         <Card className="mt-3">
-          <CardHeader><CardTitle className="text-base">Enregistrer un comité ou une revue annuelle</CardTitle></CardHeader>
+          <CardHeader><CardTitle className="text-base">Préparer un point RSSI, un comité ou une revue</CardTitle></CardHeader>
           <CardContent className="grid gap-3 sm:grid-cols-2">
             <div>
               <Label htmlFor="m-type">Type</Label>
               <Select value={newMeeting.type} onValueChange={(type) => setNewMeeting((m) => ({ ...m, type }))}>
                 <SelectTrigger id="m-type"><SelectValue /></SelectTrigger>
-                <SelectContent><SelectItem value="Comité">Comité</SelectItem><SelectItem value="Revue annuelle">Revue annuelle</SelectItem></SelectContent>
+                <SelectContent><SelectItem value="Point RSSI">Point RSSI</SelectItem><SelectItem value="Comité">Comité</SelectItem><SelectItem value="Revue annuelle">Revue annuelle</SelectItem></SelectContent>
               </Select>
             </div>
             <div><Label htmlFor="m-date">Date</Label><Input id="m-date" type="date" value={newMeeting.meetingDate} onChange={(e) => setNewMeeting((m) => ({ ...m, meetingDate: e.target.value }))} /></div>
             <div className="sm:col-span-2"><Label htmlFor="m-title">Titre</Label><Input id="m-title" value={newMeeting.title} onChange={(e) => setNewMeeting((m) => ({ ...m, title: e.target.value }))} /></div>
             <div className="sm:col-span-2"><Label htmlFor="m-attendees">Participants</Label><Input id="m-attendees" value={newMeeting.attendees} onChange={(e) => setNewMeeting((m) => ({ ...m, attendees: e.target.value }))} /></div>
+            <div className="sm:col-span-2 space-y-2"><div className="flex flex-wrap items-center justify-between gap-2"><Label htmlFor="m-agenda">Ordre du jour</Label><Button type="button" size="sm" variant="outline" disabled={!dashboard?.agendaSuggestions.length} onClick={() => setNewMeeting((m) => ({ ...m, agenda: [...new Set([...m.agenda.split('\n').filter(Boolean), ...(dashboard?.agendaSuggestions ?? [])])].join('\n') }))}>Ajouter les sujets prioritaires ({dashboard?.agendaSuggestions.length ?? 0})</Button></div><Textarea id="m-agenda" rows={4} value={newMeeting.agenda} onChange={(e) => setNewMeeting((m) => ({ ...m, agenda: e.target.value }))} placeholder="Sujets à traiter avant et pendant le point RSSI" />{dashboard?.agendaSuggestions.length === 0 && <p className="text-xs text-muted-foreground">Aucun sujet prioritaire calculé à partir des risques, actions, incidents et contrôles actuellement renseignés.</p>}</div>
             <div className="sm:col-span-2"><Label htmlFor="m-summary">Compte rendu</Label><Textarea id="m-summary" rows={2} value={newMeeting.summary} onChange={(e) => setNewMeeting((m) => ({ ...m, summary: e.target.value }))} /></div>
-            <div className="sm:col-span-2"><Button onClick={addMeeting} disabled={!newMeeting.title.trim() || !newMeeting.meetingDate}>Enregistrer</Button></div>
+            <div className="sm:col-span-2 flex flex-wrap items-center gap-2"><Button onClick={addMeeting} disabled={!newMeeting.title.trim() || !newMeeting.meetingDate}>Enregistrer</Button><Button asChild variant="outline"><Link href={`/dashboard/organizations/${organizationId}/action-plan`}>Suivre les actions du client</Link></Button></div>
           </CardContent>
         </Card>
       </div>

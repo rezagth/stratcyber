@@ -29,10 +29,14 @@ import { ClientAccountsTab } from '@/components/dossier/client-accounts-tab';
 import { ClientSynthesis } from '@/components/dossier/client-synthesis';
 import { ClientSetupGuide } from '@/components/dossier/client-setup-guide';
 import { DeleteClientButton } from '@/components/dossier/delete-client-button';
+import { SERVICE_CADENCES, SERVICE_STATUSES } from '@/lib/api/organization-profile';
+import { ResilienceTab } from '@/components/dossier/resilience-tab';
+import { AccessReviewsTab } from '@/components/dossier/access-reviews-tab';
 
 type Organization = {
   id: string; name: string; sector: string | null; size: string | null;
   headcount: number | null; annualRevenue: number | null; missionScope: string | null;
+  serviceStatus: string; serviceCadenceDays: number; serviceLead: string | null;
   nis2Applicability: string | null; nis2Note: string | null;
   rgpdApplicability: string | null; rgpdNote: string | null;
   iso27001Status: string | null; iso27001Note: string | null;
@@ -154,6 +158,9 @@ export default function OrganizationDossierPage({ params }: { params: Promise<{ 
           <Link href={`/dashboard/organizations/${id}/action-plan`}>
             <Button variant="outline">Plan d&apos;action →</Button>
           </Link>
+          <Link href={`/dashboard/organizations/${id}/cra`}>
+            <Button variant="outline">Préparation CRA →</Button>
+          </Link>
           <Link href={`/dashboard/organizations/${id}/contrat`}>
             <Button variant="outline">Contrat de mission →</Button>
           </Link>
@@ -181,6 +188,8 @@ export default function OrganizationDossierPage({ params }: { params: Promise<{ 
           <TabsTrigger value="risques">Risques</TabsTrigger>
           <TabsTrigger value="incidents">Incidents</TabsTrigger>
           <TabsTrigger value="vulnerabilites">Vulnérabilités</TabsTrigger>
+          <TabsTrigger value="resilience">Actifs & continuité</TabsTrigger>
+          <TabsTrigger value="acces">Accès & identités</TabsTrigger>
           <TabsTrigger value="politiques">Politiques</TabsTrigger>
           <TabsTrigger value="questionnaires">Questionnaires</TabsTrigger>
           <TabsTrigger value="domaine">Domaine</TabsTrigger>
@@ -228,6 +237,30 @@ export default function OrganizationDossierPage({ params }: { params: Promise<{ 
                 <Textarea id="scope" rows={3} defaultValue={org.missionScope ?? ''}
                   onChange={(e) => setDraft((d) => ({ ...d, missionScope: e.target.value }))} />
               </div>
+            </CardContent>
+          </Card>
+
+          <Card id="section-rssi-service">
+            <CardHeader><CardTitle className="text-base">Mission de RSSI externalisé</CardTitle></CardHeader>
+            <CardContent className="grid gap-4 sm:grid-cols-3">
+              <div>
+                <Label htmlFor="service-status">État de la mission</Label>
+                <Select value={draft.serviceStatus ?? org.serviceStatus} onValueChange={(v) => setDraft((d) => ({ ...d, serviceStatus: v }))}>
+                  <SelectTrigger id="service-status"><SelectValue /></SelectTrigger>
+                  <SelectContent>{SERVICE_STATUSES.map((s) => <SelectItem key={s} value={s}>{s}</SelectItem>)}</SelectContent>
+                </Select>
+              </div>
+              <div>
+                <Label htmlFor="service-cadence">Cadence des points RSSI</Label>
+                <Select value={String(draft.serviceCadenceDays ?? org.serviceCadenceDays)} onValueChange={(v) => setDraft((d) => ({ ...d, serviceCadenceDays: Number(v) }))}>
+                  <SelectTrigger id="service-cadence"><SelectValue /></SelectTrigger>
+                  <SelectContent>
+                    {SERVICE_CADENCES.map((days) => <SelectItem key={days} value={String(days)}>{days === 7 ? 'Hebdomadaire' : days === 14 ? 'Toutes les 2 semaines' : days === 30 ? 'Mensuelle' : 'Trimestrielle'}</SelectItem>)}
+                  </SelectContent>
+                </Select>
+              </div>
+              <div><Label htmlFor="service-lead">Référent InfraCyb</Label><Input id="service-lead" maxLength={160} value={draft.serviceLead ?? org.serviceLead ?? ''} onChange={(e) => setDraft((d) => ({ ...d, serviceLead: e.target.value }))} placeholder="Nom du RSSI en charge" /></div>
+              <p className="sm:col-span-3 text-xs text-muted-foreground">Les réunions enregistrées dans l’onglet Gouvernance servent de trace. Le cockpit signalera les points à programmer selon cette cadence.</p>
             </CardContent>
           </Card>
 
@@ -328,6 +361,14 @@ export default function OrganizationDossierPage({ params }: { params: Promise<{ 
 
         <TabsContent value="vulnerabilites">
           <VulnerabilitiesTab organizationId={id} />
+        </TabsContent>
+
+        <TabsContent value="resilience">
+          <ResilienceTab organizationId={id} />
+        </TabsContent>
+
+        <TabsContent value="acces">
+          <AccessReviewsTab organizationId={id} />
         </TabsContent>
 
         <TabsContent value="politiques">

@@ -180,3 +180,12 @@
     @apply absolute left-full ml-2 px-2 py-1 bg-popover text-popover-foreground text-xs rounded shadow-md z-50 whitespace-nowrap opacity-0 invisible transition-all duration-200 pointer-events-none;
   }
 }
+
+@media print {
+  .cra-no-print { display: none !important; }
+  .cra-print-header { display: block !important; margin-bottom: 1.5rem; }
+  .cra-print-only { display: block !important; }
+  .cra-requirement { break-inside: avoid; box-shadow: none !important; }
+  .cra-product-profile { break-inside: avoid; }
+  body { background: white !important; color: black !important; }
+}

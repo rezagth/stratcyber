@@ -7,7 +7,7 @@ export async function renderAuditReportPdf(data: AuditReportData, summary: strin
   const browser = await launchPdfBrowser();
   try {
     const page = await browser.newPage();
-    await page.setContent(buildAuditReportHtml(data, summary), { waitUntil: 'networkidle0' });
+    await page.setContent(buildAuditReportHtml(data, summary), { waitUntil: 'load' }); // HTML autonome (aucune ressource externe) : « load » suffit
     const pdf = await page.pdf({
       format: 'A4',
       printBackground: true,

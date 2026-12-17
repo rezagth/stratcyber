@@ -8,6 +8,8 @@ export const SIZES = ['TPE', 'PME', 'ETI', 'GE'] as const;
 export const NIS2_APPLICABILITY = ['Oui', 'Non', 'Incertain'] as const;
 export const RGPD_APPLICABILITY = ['Oui', 'Non'] as const;
 export const ISO27001_STATUS = ['Non engagé', 'En cours', 'Certifié'] as const;
+export const SERVICE_STATUSES = ['À cadrer', 'Actif', 'En pause', 'Terminé'] as const;
+export const SERVICE_CADENCES = [7, 14, 30, 90] as const;
 
 type ProfileFields = {
   name: string;
@@ -16,6 +18,9 @@ type ProfileFields = {
   headcount: number | null;
   annualRevenue: number | null;
   missionScope: string | null;
+  serviceStatus: string;
+  serviceCadenceDays: number;
+  serviceLead: string | null;
   nis2Applicability: string | null;
   nis2Note: string | null;
   rgpdApplicability: string | null;
@@ -25,7 +30,7 @@ type ProfileFields = {
 };
 
 const PROFILE_WHITELIST: (keyof ProfileFields)[] = [
-  'name', 'sector', 'size', 'headcount', 'annualRevenue', 'missionScope',
+  'name', 'sector', 'size', 'headcount', 'annualRevenue', 'missionScope', 'serviceStatus', 'serviceCadenceDays', 'serviceLead',
   'nis2Applicability', 'nis2Note', 'rgpdApplicability', 'rgpdNote', 'iso27001Status', 'iso27001Note',
 ];
 
@@ -77,6 +82,23 @@ export function parseOrganizationProfile(
     const v = toNullableString(picked.missionScope, 4000);
     if (v === undefined) return { error: 'Périmètre de mission invalide' };
     data.missionScope = v;
+  }
+  if (picked.serviceStatus !== undefined) {
+    const v = toNullableEnum(picked.serviceStatus, SERVICE_STATUSES);
+    if (v === undefined || v === null) return { error: `Statut de mission invalide (valeurs possibles : ${SERVICE_STATUSES.join(', ')})` };
+    data.serviceStatus = v;
+  }
+  if (picked.serviceCadenceDays !== undefined) {
+    const v = toNullableNumber(picked.serviceCadenceDays, { min: 1 });
+    if (v === undefined || v === null || !SERVICE_CADENCES.includes(v as typeof SERVICE_CADENCES[number])) {
+      return { error: `Cadence invalide (valeurs possibles : ${SERVICE_CADENCES.join(', ')} jours)` };
+    }
+    data.serviceCadenceDays = v;
+  }
+  if (picked.serviceLead !== undefined) {
+    const v = toNullableString(picked.serviceLead, 160);
+    if (v === undefined) return { error: 'Référent RSSI invalide' };
+    data.serviceLead = v;
   }
 
   let touchesApplicability = false;

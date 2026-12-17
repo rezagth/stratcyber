@@ -1,7 +1,7 @@
 import { pickDefined } from '@/lib/api/whitelist';
 import { toNullableDate, toNullableEnum, toNullableString } from '@/lib/api/validators';
 
-export const MEETING_TYPES = ['Comité', 'Revue annuelle'] as const;
+export const MEETING_TYPES = ['Point RSSI', 'Comité', 'Revue annuelle'] as const;
 export const ADMIN_SETTABLE_STATUSES = ['Brouillon', 'À valider'] as const;
 
 type MeetingFields = {
@@ -9,13 +9,14 @@ type MeetingFields = {
   title: string;
   meetingDate: string;
   attendees: string | null;
+  agenda: string | null;
   summary: string | null;
   status: string;
 };
-const WHITELIST: (keyof MeetingFields)[] = ['type', 'title', 'meetingDate', 'attendees', 'summary', 'status'];
+const WHITELIST: (keyof MeetingFields)[] = ['type', 'title', 'meetingDate', 'attendees', 'agenda', 'summary', 'status'];
 
 /**
- * Valide les champs d'une réunion de gouvernance (comité ou revue annuelle),
+ * Valide les champs d'un point RSSI, d'un comité ou d'une revue annuelle,
  * partagé entre création et mise à jour.
  */
 export function parseGovernanceMeetingFields(
@@ -48,6 +49,11 @@ export function parseGovernanceMeetingFields(
     if (v === undefined) return { error: 'Participants invalides' };
     data.attendees = v;
   }
+  if (picked.agenda !== undefined) {
+    const v = toNullableString(picked.agenda, 8000);
+    if (v === undefined) return { error: 'Ordre du jour invalide' };
+    data.agenda = v;
+  }
   if (picked.summary !== undefined) {
     const v = toNullableString(picked.summary, 8000);
     if (v === undefined) return { error: 'Compte rendu invalide' };
@@ -68,5 +74,5 @@ export function parseGovernanceMeetingFields(
 
 export const MEETING_SELECT = {
   id: true, organizationId: true, type: true, title: true, meetingDate: true, attendees: true,
-  summary: true, status: true, validatedByName: true, validatedAt: true, createdAt: true, updatedAt: true,
+  agenda: true, summary: true, status: true, validatedByName: true, validatedAt: true, createdAt: true, updatedAt: true,
 };

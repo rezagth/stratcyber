@@ -17,6 +17,7 @@ declare module 'next-auth' {
     name?: string | null;
     role: string;
     organizationId?: string | null;
+    mfaEnabled?: boolean;
   }
 }
 
@@ -25,5 +26,6 @@ declare module 'next-auth/jwt' {
     id: string;
     role: string;
     organizationId?: string | null;
+    mfaEnabled?: boolean;
   }
 }

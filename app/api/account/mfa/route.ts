@@ -90,6 +90,7 @@ export const POST = withApiAuth(async (request, { user }) => {
   }
 
   if (action === 'disable') {
+    if (account.role === 'admin') return jsonError('La double authentification est obligatoire pour un administrateur', 403);
     if (!account.mfaEnabled || !account.mfaSecret) return jsonError('La double authentification n\'est pas activée', 400);
     const password = typeof body?.password === 'string' ? body.password : '';
     if (!(await bcrypt.compare(password, account.password))) return jsonError('Mot de passe incorrect', 400);

@@ -13,9 +13,13 @@ type Org = {
   id: string; name: string; sector: string | null; size: string | null;
   score: number | null; maturity: string | null; overdueActions: number; expiringEvidence: number;
   commercialStatus?: string | null; commercialOverdueDays?: number | null;
+  serviceStatus: string; serviceCadenceDays: number; serviceLead: string | null;
+  serviceReviewState: string; lastServiceReviewAt: string | null; nextServiceReviewAt: string | null; nextServiceMeetingTitle: string | null;
+  activeAssets: number; criticalAssets: number; overdueContinuityExercises: number; overdueAccessReviews?: number;
 };
 
 const tone = (v: number) => (v < 40 ? 'var(--destructive)' : v < 70 ? 'var(--warning)' : 'var(--success)');
+const cadenceLabel = (days: number) => days === 7 ? 'hebdomadaire' : days === 14 ? 'toutes les 2 semaines' : days === 30 ? 'mensuelle' : 'trimestrielle';
 
 /** Accueil de l'admin : la santé de son portefeuille de clients, pas un score personnel. */
 export function AdminCockpit() {
@@ -37,18 +41,24 @@ export function AdminCockpit() {
   const overdue = orgs.reduce((s, o) => s + o.overdueActions, 0);
   const expiring = orgs.reduce((s, o) => s + o.expiringEvidence, 0);
   const noDiag = orgs.filter((o) => o.score === null).length;
+  const activeServices = orgs.filter((o) => o.serviceStatus === 'Actif');
+  const reviewsToPrepare = activeServices.filter((o) => ['En retard', 'À programmer', 'À préparer'].includes(o.serviceReviewState));
   const unpaid = (o: Org) => (o.commercialStatus === 'en_retard' ? 1 : 0);
-  const urgent = orgs.filter((o) => o.overdueActions > 0 || o.expiringEvidence > 0 || unpaid(o))
-    .sort((a, b) => unpaid(b) - unpaid(a) || b.overdueActions + b.expiringEvidence - (a.overdueActions + a.expiringEvidence));
+  const needsServiceReview = (o: Org) => o.serviceStatus === 'Actif' && ['En retard', 'À programmer', 'À préparer'].includes(o.serviceReviewState);
+  const needsContinuityExercise = (o: Org) => o.overdueContinuityExercises > 0;
+  const needsAccessReview = (o: Org) => (o.overdueAccessReviews ?? 0) > 0;
+  const urgent = orgs.filter((o) => o.overdueActions > 0 || o.expiringEvidence > 0 || unpaid(o) || needsServiceReview(o) || needsContinuityExercise(o) || needsAccessReview(o))
+    .sort((a, b) => Number(needsServiceReview(b)) - Number(needsServiceReview(a)) || Number(needsContinuityExercise(b)) - Number(needsContinuityExercise(a)) || unpaid(b) - unpaid(a) || b.overdueActions + b.expiringEvidence - (a.overdueActions + a.expiringEvidence));
 
   return (
     <div className="space-y-6">
       <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
         <div>
           <h1 className="text-2xl font-semibold tracking-tight sm:text-3xl">Vos clients</h1>
-          <p className="mt-1 text-sm text-muted-foreground">Ce qui demande votre attention aujourd&apos;hui, client par client.</p>
+          <p className="mt-1 text-sm text-muted-foreground">Cadence des points RSSI, décisions et actions de chaque mission client.</p>
         </div>
         <div className="flex gap-2">
+          <Button variant="outline" asChild><Link href="/dashboard/missions">File de travail</Link></Button>
           <Button variant="outline" asChild><Link href="/strategie">Nouvel audit</Link></Button>
           <Button onClick={() => setAdding((v) => !v)}><Plus className="h-4 w-4" />Nouveau client</Button>
         </div>
@@ -69,12 +79,12 @@ export function AdminCockpit() {
             <div className="rounded-2xl bg-gradient-to-br from-[oklch(0.3_0.1_266)] to-[oklch(0.22_0.07_270)] p-5 text-white shadow-md">
               <p className="flex items-center gap-2 text-sm text-white/70"><Users className="h-4 w-4" />Clients suivis</p>
               <p className="mt-2 text-4xl font-semibold tracking-tight">{orgs.length}</p>
-              <p className="mt-2 text-xs text-white/70">{avg !== null ? `Score moyen ${avg}/100` : 'Aucun diagnostic partagé'}</p>
+              <p className="mt-2 text-xs text-white/70">{avg !== null ? `Score moyen ${avg}/100` : 'Aucun diagnostic partagé'} · {activeServices.length} mission{activeServices.length !== 1 ? 's' : ''} RSSI active{activeServices.length !== 1 ? 's' : ''}</p>
             </div>
             <div className={cn('rounded-2xl border bg-gradient-to-br to-card p-5', overdue ? 'from-destructive/15' : 'from-success/15')}>
               <p className="flex items-center gap-2 text-sm text-muted-foreground"><AlertTriangle className="h-4 w-4" />Actions en retard</p>
               <p className="mt-2 text-4xl font-semibold tracking-tight" style={overdue ? { color: 'var(--destructive)' } : undefined}>{overdue}</p>
-              <p className="mt-2 text-xs text-muted-foreground">tous clients confondus</p>
+              <p className="mt-2 text-xs text-muted-foreground">tous les plans d&apos;action</p>
             </div>
             <div className={cn('rounded-2xl border bg-gradient-to-br to-card p-5', expiring ? 'from-warning/25' : 'from-success/15')}>
               <p className="flex items-center gap-2 text-sm text-muted-foreground"><FileWarning className="h-4 w-4" />Preuves qui expirent</p>
@@ -82,13 +92,13 @@ export function AdminCockpit() {
               <p className="mt-2 text-xs text-muted-foreground">sous 30 jours ou déjà expirées</p>
             </div>
             <div className="rounded-2xl border bg-gradient-to-br from-accent to-card p-5">
-              <p className="flex items-center gap-2 text-sm text-muted-foreground"><ClipboardX className="h-4 w-4" />Sans diagnostic partagé</p>
-              <p className="mt-2 text-4xl font-semibold tracking-tight">{noDiag}</p>
-              <p className="mt-2 text-xs text-muted-foreground">audit à réaliser ou à partager</p>
+              <p className="flex items-center gap-2 text-sm text-muted-foreground"><ClipboardX className="h-4 w-4" />Points RSSI à préparer</p>
+              <p className="mt-2 text-4xl font-semibold tracking-tight" style={reviewsToPrepare.length ? { color: 'var(--warning)' } : undefined}>{reviewsToPrepare.length}</p>
+              <p className="mt-2 text-xs text-muted-foreground">{noDiag} client{noDiag !== 1 ? 's' : ''} sans diagnostic partagé</p>
             </div>
           </div>
 
-          <Panel title="À traiter en priorité" subtitle="Échéances dépassées et paiements en retard" icon={AlertTriangle}>
+          <Panel title="Priorités de mission" subtitle="Points RSSI, actions, preuves et paiements à traiter" icon={AlertTriangle}>
             {urgent.length === 0 ? (
               <p className="flex items-center gap-2 text-sm text-muted-foreground"><CheckCircle2 className="h-4 w-4 text-success" />Rien d&apos;urgent : aucune action en retard, aucune preuve qui expire.</p>
             ) : (
@@ -99,6 +109,12 @@ export function AdminCockpit() {
                       <span className="font-medium">{o.name}</span>
                       <span className="flex flex-wrap items-center gap-1.5">
                         {o.commercialStatus === 'en_retard' && <Badge variant="destructive">Paiement en retard{o.commercialOverdueDays ? ` (${o.commercialOverdueDays} j)` : ''}</Badge>}
+                        {o.serviceStatus === 'Actif' && o.serviceReviewState === 'En retard' && <Badge variant="destructive">Point RSSI en retard</Badge>}
+                        {o.serviceStatus === 'Actif' && o.serviceReviewState === 'À programmer' && <Badge variant="warning">Point RSSI à planifier</Badge>}
+                        {o.serviceStatus === 'Actif' && o.serviceReviewState === 'À préparer' && <Badge variant="warning">Point RSSI à préparer</Badge>}
+                        {o.overdueContinuityExercises > 0 && <Badge variant="destructive">{o.overdueContinuityExercises} exercice{o.overdueContinuityExercises > 1 ? 's' : ''} PCA/PRA en retard</Badge>}
+                        {(o.overdueAccessReviews ?? 0) > 0 && <Badge variant="warning">{o.overdueAccessReviews} revue{(o.overdueAccessReviews ?? 0) > 1 ? 's' : ''} d’accès à renouveler</Badge>}
+                        {o.serviceStatus === 'Actif' && o.nextServiceReviewAt && <span className="text-xs text-muted-foreground">{new Date(o.nextServiceReviewAt).toLocaleDateString('fr-FR')}</span>}
                         {o.overdueActions > 0 && <Badge variant="destructive">{o.overdueActions} action{o.overdueActions > 1 ? 's' : ''} en retard</Badge>}
                         {o.expiringEvidence > 0 && <Badge variant="warning">{o.expiringEvidence} preuve{o.expiringEvidence > 1 ? 's' : ''} à renouveler</Badge>}
                         <ArrowRight className="h-4 w-4 text-muted-foreground" />
@@ -110,7 +126,7 @@ export function AdminCockpit() {
             )}
           </Panel>
 
-          <Panel title="Tous vos clients" subtitle="Score du dernier diagnostic partagé" icon={ShieldCheck}
+          <Panel title="Portefeuille RSSI externalisé" subtitle="État de mission, cadence de suivi et diagnostic partagé" icon={ShieldCheck}
             action={<Button asChild variant="ghost" size="sm"><Link href="/dashboard/organizations">Gérer<ArrowRight className="h-3.5 w-3.5" /></Link></Button>}>
             <ul className="divide-y">
               {orgs.map((o) => (
@@ -119,6 +135,7 @@ export function AdminCockpit() {
                     <span className="min-w-0">
                       <span className="block truncate text-sm font-medium">{o.name}</span>
                       <span className="block text-xs text-muted-foreground">{o.sector ?? '—'} · {o.size ?? '—'}</span>
+                      <span className="block truncate text-xs text-muted-foreground">Mission {o.serviceStatus.toLowerCase()} · point {cadenceLabel(o.serviceCadenceDays)} · {o.activeAssets} actifs suivis{ o.criticalAssets ? `, dont ${o.criticalAssets} critique${o.criticalAssets > 1 ? 's' : ''}` : ''}{o.serviceLead ? ` · ${o.serviceLead}` : ''}</span>
                     </span>
                     <span className="hidden sm:block">
                       {o.score !== null ? (

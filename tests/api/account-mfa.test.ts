@@ -65,4 +65,12 @@ describe('/api/account/mfa', () => {
     await post({ action: 'setup', userId: 'autre' });
     expect(tables.user.find((u) => u.id === 'autre')?.mfaPendingSecret).toBeUndefined();
   });
+
+  it("refuse à un administrateur de désactiver sa MFA", async () => {
+    tables.user[0].role = 'admin';
+    tables.user[0].mfaEnabled = true;
+    const res = await post({ action: 'disable', password: PASSWORD, code: '000000' });
+    expect(res.status).toBe(403);
+    expect(tables.user[0].mfaEnabled).toBe(true);
+  });
 });

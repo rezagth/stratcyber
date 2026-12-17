@@ -149,6 +149,7 @@ const adminSections: NavSection[] = [
     label: 'Clients',
     items: [
       { title: 'Mes clients', url: '/dashboard/organizations', icon: Users },
+      { title: 'Missions RSSI', url: '/dashboard/missions', icon: ListChecks },
       {
         title: 'Audits',
         icon: Shield,

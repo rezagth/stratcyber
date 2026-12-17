@@ -12,6 +12,8 @@ export function ClientAccountsTab({ organizationId }: { organizationId: string }
   const [accounts, setAccounts] = useState<ClientAccount[] | null>(null);
   const [feedback, setFeedback] = useState<string | null>(null);
   const [form, setForm] = useState({ name: '', email: '', password: '' });
+  const [confirmId, setConfirmId] = useState<string | null>(null);
+  const [busyId, setBusyId] = useState<string | null>(null);
 
   const load = () => {
     fetch(`/api/organizations/${organizationId}/users`).then((r) => r.json()).then(setAccounts);
@@ -29,6 +31,22 @@ export function ClientAccountsTab({ organizationId }: { organizationId: string }
     load();
   }
 
+  // Effacement définitif d'un compte (droit à l'effacement, départ d'un salarié du client).
+  async function deleteAccount(accountId: string) {
+    setBusyId(accountId);
+    try {
+      const res = await fetch(`/api/organizations/${organizationId}/users/${accountId}`, { method: 'DELETE' });
+      if (!res.ok) { setFeedback((await res.json().catch(() => null))?.error ?? 'Suppression impossible.'); return; }
+      setFeedback('Compte supprimé définitivement.');
+      setConfirmId(null);
+      load();
+    } catch {
+      setFeedback('Erreur réseau, réessayez.');
+    } finally {
+      setBusyId(null);
+    }
+  }
+
   return (
     <div className="space-y-4">
       {feedback && <p role="status" className="text-sm">{feedback}</p>}
@@ -37,9 +55,22 @@ export function ClientAccountsTab({ organizationId }: { organizationId: string }
         {accounts?.map((a) => (
           <li key={a.id}>
             <Card>
-              <CardContent className="py-4 text-sm">
-                <p className="font-medium">{a.name ?? a.email}</p>
-                <p className="text-muted-foreground">{a.email} · créé le {new Date(a.createdAt).toLocaleDateString('fr-FR')}</p>
+              <CardContent className="flex flex-wrap items-center justify-between gap-3 py-4 text-sm">
+                <div>
+                  <p className="font-medium">{a.name ?? a.email}</p>
+                  <p className="text-muted-foreground">{a.email} · créé le {new Date(a.createdAt).toLocaleDateString('fr-FR')}</p>
+                </div>
+                {confirmId === a.id ? (
+                  <div role="alertdialog" aria-label={`Confirmer la suppression du compte ${a.email}`} className="flex flex-wrap items-center gap-2">
+                    <span className="text-red-600">Suppression définitive du compte et de son historique.</span>
+                    <Button variant="destructive" size="sm" disabled={busyId === a.id} onClick={() => deleteAccount(a.id)}>
+                      {busyId === a.id ? 'Suppression…' : 'Confirmer'}
+                    </Button>
+                    <Button variant="outline" size="sm" onClick={() => setConfirmId(null)}>Annuler</Button>
+                  </div>
+                ) : (
+                  <Button variant="outline" size="sm" className="text-red-600" onClick={() => setConfirmId(a.id)}>Supprimer le compte</Button>
+                )}
               </CardContent>
             </Card>
           </li>

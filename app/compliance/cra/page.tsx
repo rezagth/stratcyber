@@ -26,46 +26,53 @@ const CRACompliancePage = () => {
       title: "Cybersécurité by Design",
       description: "Intégrer la sécurité dès la conception du produit",
       status: "Obligatoire",
-      deadline: "Octobre 2027",
+      deadline: "11 décembre 2027",
       icon: <Settings className="h-5 w-5" />
     },
     {
       title: "Gestion des Vulnérabilités",
       description: "Processus de détection, correction et notification des vulnérabilités",
       status: "Obligatoire", 
-      deadline: "Octobre 2027",
+      deadline: "11 décembre 2027",
       icon: <Shield className="h-5 w-5" />
     },
     {
       title: "Documentation Technique",
       description: "Documentation de sécurité complète et accessible",
       status: "Obligatoire",
-      deadline: "Octobre 2027", 
+      deadline: "11 décembre 2027",
       icon: <FileText className="h-5 w-5" />
     },
     {
       title: "Déclaration de Conformité",
       description: "Déclaration CE incluant les aspects cybersécurité",
       status: "Obligatoire",
-      deadline: "Octobre 2027",
+      deadline: "11 décembre 2027",
       icon: <CheckCircle2 className="h-5 w-5" />
     }
   ];
 
   const productCategories = [
     {
-      category: "Classe I - Produits Critiques",
-      description: "Produits avec impact critique sur la sécurité",
-      examples: ["Systèmes industriels", "Infrastructures critiques", "Dispositifs médicaux connectés"],
-      requirements: "Évaluation par tierce partie obligatoire",
+      category: "Produits importants — classe I",
+      description: "Catégorie réglementaire de produits importants définie à l’annexe III",
+      examples: ["Catégories listées à l’annexe III du règlement"],
+      requirements: "La procédure dépend des conditions réglementaires applicables, notamment des normes utilisées.",
       color: "red"
     },
     {
-      category: "Classe II - Produits Importants", 
-      description: "Produits numériques grand public et professionnels",
-      examples: ["Objets connectés", "Logiciels grand public", "Applications mobiles"],
-      requirements: "Auto-évaluation avec déclaration de conformité",
+      category: "Produits importants — classe II",
+      description: "Catégorie réglementaire de produits importants définie à l’annexe III",
+      examples: ["Catégories listées à l’annexe III du règlement"],
+      requirements: "Une évaluation par un organisme notifié est requise dans les cas prévus par le règlement.",
       color: "orange"
+    },
+    {
+      category: "Produits critiques",
+      description: "Produits critiques définis à l’annexe IV du règlement",
+      examples: ["Catégories de produits critiques listées à l’annexe IV"],
+      requirements: "Procédure d’évaluation renforcée selon le règlement et la catégorie du produit.",
+      color: "red"
     }
   ];
 
@@ -119,7 +126,7 @@ const CRACompliancePage = () => {
         </h1>
         <p className="text-lg text-muted-foreground mb-6">
           Règlement européen sur la résilience cybernétique des produits numériques. 
-          Applicable à partir d'octobre 2027 pour tous les produits numériques commercialisés dans l'UE.
+          Les obligations principales s’appliquent à partir du 11 décembre 2027 aux produits entrant dans le champ du règlement. Le signalement prévu à l’article 14 s’applique depuis le 11 septembre 2026.
         </p>
         
         <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
@@ -129,8 +136,8 @@ const CRACompliancePage = () => {
                 <Clock className="h-5 w-5 text-orange-600" />
                 <span className="font-semibold">Entrée en vigueur</span>
               </div>
-              <p className="text-2xl font-bold text-orange-600">Oct. 2027</p>
-              <p className="text-sm text-muted-foreground">Produits mis sur le marché</p>
+              <p className="text-2xl font-bold text-orange-600">11 déc. 2027</p>
+              <p className="text-sm text-muted-foreground">Obligations principales</p>
             </CardContent>
           </Card>
           
@@ -200,7 +207,7 @@ const CRACompliancePage = () => {
               <CardHeader>
                 <div className="flex items-center justify-between">
                   <CardTitle className="text-lg">{category.category}</CardTitle>
-                  <Badge variant={category.color === 'red' ? 'destructive' : 'secondary'}>
+                    <Badge variant={category.color === 'red' ? 'destructive' : 'secondary'}>
                     {category.color === 'red' ? 'Critique' : 'Important'}
                   </Badge>
                 </div>

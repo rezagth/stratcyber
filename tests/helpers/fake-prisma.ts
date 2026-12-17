@@ -50,6 +50,17 @@ const TABLES = [
   'ebookQuizAttempt',
   'emailLog',
   'loginAttempt',
+  'session',
+  'chatHistory',
+  'courseEnrollment',
+  'learningProgress',
+  'quizAttempt',
+  'certification',
+  'roadmapQuarter',
+  'organizationAsset',
+  'criticalBusinessService',
+  'accessReview',
+  'cisoServiceTask',
 ] as const;
 type Table = (typeof TABLES)[number];
 
@@ -236,6 +247,17 @@ function model(table: Table) {
       const rows = sortRows(find(args), args.orderBy);
       return rows.map((r) => withIncludes(table, project(r, args.select, table), args.include));
     },
+    async groupBy(args: Row) {
+      const by = args.by as string[];
+      const groups = new Map<string, Row>();
+      for (const r of find(args)) {
+        const k = JSON.stringify(by.map((f) => r[f]));
+        const g = groups.get(k) ?? { ...Object.fromEntries(by.map((f) => [f, r[f]])), _count: { _all: 0 } };
+        g._count._all += 1;
+        groups.set(k, g);
+      }
+      return [...groups.values()];
+    },
     async create(args: Row) {
       const { data, include, select } = args;
       const nested: Array<[Table, string, Row[]]> = [];
@@ -341,6 +363,17 @@ export const fakePrisma = {
   ebookQuizAttempt: model('ebookQuizAttempt'),
   emailLog: model('emailLog'),
   loginAttempt: model('loginAttempt'),
+  session: model('session'),
+  chatHistory: model('chatHistory'),
+  courseEnrollment: model('courseEnrollment'),
+  learningProgress: model('learningProgress'),
+  quizAttempt: model('quizAttempt'),
+  certification: model('certification'),
+  roadmapQuarter: model('roadmapQuarter'),
+  organizationAsset: model('organizationAsset'),
+  criticalBusinessService: model('criticalBusinessService'),
+  accessReview: model('accessReview'),
+  cisoServiceTask: model('cisoServiceTask'),
   /**
    * Deux formes : tableau de promesses, ou callback interactif (reçoit le faux client). Dans le second
    * cas, `$executeRaw\`SELECT pg_advisory_xact_lock(...)\`` se comporte comme en base : le verrou sur une clé

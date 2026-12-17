@@ -56,4 +56,29 @@ describe('DELETE /api/organizations/[id]', () => {
     expect(tables.auditResponse.map((a) => a.id)).toEqual(['r2']);
     expect(tables.report.map((a) => a.id)).toEqual(['p2']);
   });
+
+  it('efface aussi les comptes client, leur historique et le journal d\'e-mails du client, sans toucher aux autres', async () => {
+    loginAs(admin);
+    tables.user.push(
+      { id: 'cx', email: 'dsi@x.fr', role: 'client', organizationId: 'org-x' },
+      { id: 'cy', email: 'dsi@y.fr', role: 'client', organizationId: 'org-y' },
+      { id: 'user-admin', email: 'admin@exemple.fr', role: 'admin', organizationId: null },
+    );
+    tables.session.push({ id: 's1', userId: 'cx' }, { id: 's2', userId: 'cy' });
+    tables.ebookQuizAttempt.push({ id: 'q1', userId: 'cx' }, { id: 'q2', userId: 'cy' });
+    tables.actionStatus.push({ id: 'st1', userId: 'cx' }, { id: 'st2', userId: 'cy' });
+    tables.emailLog.push({ id: 'e1', key: 'k1', organizationId: 'org-x' }, { id: 'e2', key: 'k2', organizationId: 'org-y' });
+    const res = await DELETE(req('/api/organizations/org-x', del({ confirmName: 'Client X' })) as never, ctx({ id: 'org-x' }) as never);
+    expect(res.status).toBe(200);
+    expect(await res.json()).toEqual({ deleted: true, usersErased: 1 });
+    expect(tables.user.map((u) => u.id).sort()).toEqual(['cy', 'user-admin']);
+    expect(tables.session.map((r) => r.id)).toEqual(['s2']);
+    expect(tables.ebookQuizAttempt.map((r) => r.id)).toEqual(['q2']);
+    expect(tables.actionStatus.map((r) => r.id)).toEqual(['st2']);
+    expect(tables.emailLog.map((r) => r.id)).toEqual(['e2']);
+    // Le journal garde la trace de la suppression, sans le nom du client effacé.
+    const log = tables.activityLog.find((l) => l.action === 'organization.delete');
+    expect(log).toBeTruthy();
+    expect(JSON.stringify(log)).not.toContain('Client X');
+  });
 });

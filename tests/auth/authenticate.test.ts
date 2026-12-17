@@ -33,7 +33,7 @@ describe('authenticate — mot de passe et limitation', () => {
   it('connecte avec le bon mot de passe et ne renvoie ni hash ni secret', async () => {
     await addUser();
     const user = await authenticate({ email: 'RSSI@exemple.fr', password: PASSWORD }, '1.1.1.1');
-    expect(user).toEqual({ id: 'u1', email: 'rssi@exemple.fr', name: 'RSSI', role: 'admin', organizationId: null });
+    expect(user).toEqual({ id: 'u1', email: 'rssi@exemple.fr', name: 'RSSI', role: 'admin', organizationId: null, mfaEnabled: false });
   });
 
   it('même message pour un compte inexistant et un mauvais mot de passe', async () => {

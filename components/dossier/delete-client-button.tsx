@@ -39,16 +39,22 @@ export function DeleteClientButton({ organizationId, organizationName }: { organ
 
   if (!open) {
     return (
-      <Button variant="outline" className="text-red-600" onClick={() => setOpen(true)}>
-        Supprimer ce client
-      </Button>
+      <div className="flex flex-wrap gap-2">
+        {/* Export RGPD : téléchargement direct du fichier JSON (droit d'accès et de portabilité). */}
+        <Button variant="outline" asChild>
+          <a href={`/api/organizations/${organizationId}/export`} download>Exporter ses données (RGPD)</a>
+        </Button>
+        <Button variant="outline" className="text-red-600" onClick={() => setOpen(true)}>
+          Supprimer ce client
+        </Button>
+      </div>
     );
   }
 
   return (
     <div role="alertdialog" aria-label="Confirmer la suppression du client" className="w-full rounded-md border border-red-300 p-3 text-sm space-y-2">
       <p>
-        Suppression <strong>définitive</strong> du client, de ses audits, réponses, rapports et données du dossier. Action irréversible.
+        Suppression <strong>définitive</strong> du client, de ses comptes d&apos;accès, de ses audits, réponses, rapports et de toutes les données du dossier. Action irréversible : pensez à exporter ses données avant si besoin.
       </p>
       <Label htmlFor="delete-confirm">Tapez le nom exact du client : <strong>{organizationName}</strong></Label>
       <Input id="delete-confirm" value={confirmName} onChange={(e) => setConfirmName(e.target.value)} autoComplete="off" />

@@ -5,7 +5,9 @@ import { getToken } from 'next-auth/jwt';
 // Routes /api accessibles sans session : NextAuth (login, session, csrf…) et l'inscription.
 // /api/cron/ n'a pas de session : la route vérifie elle-même CRON_SECRET et reste fermée sans lui.
 // /api/integrations/ : la route vérifie elle-même la signature HMAC du CRM et reste fermée sans secret.
+// /api/health : route de santé pour la surveillance, ne renvoie que « ok » ou « erreur ».
 const PUBLIC_API_PREFIXES = ['/api/auth/', '/api/cron/', '/api/integrations/'];
+const PUBLIC_API_PATHS = ['/api/health'];
 
 /**
  * Premier filet : exige une session valide sur les pages protégées et sur toute /api non publique.
@@ -15,7 +17,7 @@ const PUBLIC_API_PREFIXES = ['/api/auth/', '/api/cron/', '/api/integrations/'];
 export async function middleware(request: NextRequest) {
   const { pathname, search } = request.nextUrl;
 
-  if (PUBLIC_API_PREFIXES.some((prefix) => pathname.startsWith(prefix))) {
+  if (PUBLIC_API_PATHS.includes(pathname) || PUBLIC_API_PREFIXES.some((prefix) => pathname.startsWith(prefix))) {
     return NextResponse.next();
   }
 
@@ -36,6 +38,22 @@ export async function middleware(request: NextRequest) {
           return NextResponse.json({ error: 'Accès interdit' }, { status: 403 });
         }
         return NextResponse.redirect(new URL('/client', request.url));
+      }
+      return NextResponse.next();
+    }
+    // Administrateur sans double authentification : il ne peut atteindre que la page et l'API d'activation
+    // de la MFA. Le jeton est relu en base à chaque requête tant qu'elle n'est pas activée (lib/auth/options.ts).
+    // ADMIN_MFA_REQUIRED=false permet de lever l'obligation en urgence (compte admin verrouillé, par exemple).
+    if (token.role === 'admin' && token.mfaEnabled !== true && process.env.ADMIN_MFA_REQUIRED !== 'false') {
+      const mfaSetup =
+        pathname === '/account' ||
+        pathname.startsWith('/account/') ||
+        pathname.startsWith('/api/account/');
+      if (!mfaSetup) {
+        if (pathname.startsWith('/api/')) {
+          return NextResponse.json({ error: 'Double authentification requise', code: 'MFA_REQUIRED' }, { status: 403 });
+        }
+        return NextResponse.redirect(new URL('/account/security?mfa=required', request.url));
       }
       return NextResponse.next();
     }

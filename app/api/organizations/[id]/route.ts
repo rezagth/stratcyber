@@ -3,10 +3,12 @@ import { prisma } from '@/lib/db';
 import { jsonError, withApiAuth } from '@/lib/auth/api-auth';
 import { logActivity } from '@/lib/activity-log';
 import { parseOrganizationProfile } from '@/lib/api/organization-profile';
+import { eraseOrganization } from '@/lib/organizations/erase';
 
 const PROFILE_SELECT = {
   id: true, name: true, sector: true, size: true, headcount: true, annualRevenue: true,
   missionScope: true,
+  serviceStatus: true, serviceCadenceDays: true, serviceLead: true,
   nis2Applicability: true, nis2Note: true,
   rgpdApplicability: true, rgpdNote: true,
   iso27001Status: true, iso27001Note: true,
@@ -51,8 +53,8 @@ export const PATCH = withApiAuth<{ id: string }>(
 );
 
 /**
- * Supprime définitivement un client et toutes ses données (plan d'action, notes, risques, incidents,
- * contrôles, politiques, audits...). Administrateur uniquement. Irréversible : l'appelant doit renvoyer
+ * Supprime définitivement un client et toutes ses données (comptes client, plan d'action, notes, risques,
+ * incidents, contrôles, politiques, audits, journal d'e-mails...). Administrateur uniquement. Irréversible : l'appelant doit renvoyer
  * le nom exact du client dans `confirmName`, pour éviter qu'une suppression parte par erreur.
  */
 export const DELETE = withApiAuth<{ id: string }>(
@@ -66,21 +68,17 @@ export const DELETE = withApiAuth<{ id: string }>(
       return jsonError('Confirmation requise : renvoyez le nom exact du client dans « confirmName ».', 400);
     }
 
-    // Les audits ne sont que détachés (SetNull) par la suppression du client : on les supprime avec lui.
-    // Leurs réponses et leur rapport n'ont pas de suppression en cascade : on les retire d'abord.
-    await prisma.$transaction([
-      prisma.auditResponse.deleteMany({ where: { audit: { organizationId: id } } }),
-      prisma.report.deleteMany({ where: { audit: { organizationId: id } } }),
-      prisma.audit.deleteMany({ where: { organizationId: id } }),
-      prisma.organization.delete({ where: { id } }),
-    ]);
+    // Effacement complet (comptes client compris), en une transaction : voir lib/organizations/erase.ts.
+    const { usersErased } = await eraseOrganization(id);
+    // Le journal ne garde que des identifiants techniques, jamais le nom du client effacé.
     await logActivity(user, {
       action: 'organization.delete',
       targetType: 'organization',
       targetId: id,
       organizationId: null,
+      metadata: { usersErased },
     });
-    return NextResponse.json({ deleted: true });
+    return NextResponse.json({ deleted: true, usersErased });
   },
   { roles: ['admin'] }
 );

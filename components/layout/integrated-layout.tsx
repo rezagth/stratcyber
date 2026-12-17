@@ -1,6 +1,7 @@
 "use client"
 
 import React, { createContext, useContext, useState, useEffect } from 'react'
+import Link from 'next/link'
 import { usePathname } from 'next/navigation'
 import { IntegratedSidebar } from '@/components/navigation/integrated-sidebar'
 import { DynamicBreadcrumb } from '@/components/navigation/dynamic-breadcrumb'
@@ -218,6 +219,10 @@ export function IntegratedLayout({ children }: IntegratedLayoutProps) {
           <main className="flex-1 overflow-y-auto overflow-x-hidden">
             <div className="mx-auto w-full max-w-[1400px] p-4 sm:p-6 lg:p-8">
               {children}
+              <footer className="mt-12 flex flex-wrap gap-4 border-t border-border pt-4 text-xs text-muted-foreground">
+                <Link href="/legal" className="hover:underline">Mentions légales</Link>
+                <Link href="/confidentialite" className="hover:underline">Politique de confidentialité</Link>
+              </footer>
             </div>
           </main>
         </div>

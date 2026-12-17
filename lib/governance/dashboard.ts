@@ -44,6 +44,18 @@ export async function buildGovernanceDashboard(organizationId: string) {
   const pastAnnualReviews = meetings
     .filter((m) => m.type === 'Revue annuelle')
     .sort((a, b) => +new Date(b.meetingDate) - +new Date(a.meetingDate));
+  const futureServiceReviews = meetings
+    .filter((m) => m.type === 'Point RSSI' && new Date(m.meetingDate).getTime() >= now)
+    .sort((a, b) => +new Date(a.meetingDate) - +new Date(b.meetingDate));
+  const pastServiceReviews = meetings
+    .filter((m) => m.type === 'Point RSSI' && m.status === 'Validé' && new Date(m.meetingDate).getTime() < now)
+    .sort((a, b) => +new Date(b.meetingDate) - +new Date(a.meetingDate));
+  const agendaSuggestions = [
+    risksByLevel['Critique'] > 0 ? `Décider du traitement de ${risksByLevel['Critique']} risque(s) critique(s)` : null,
+    overdueActions > 0 ? `Revoir les ${overdueActions} action(s) en retard et lever les blocages` : null,
+    openIncidents.length > 0 ? `Faire le point sur les ${openIncidents.length} incident(s) ouvert(s)` : null,
+    (controlsByStatus['Non conforme'] ?? 0) + (controlsByStatus['À améliorer'] ?? 0) > 0 ? 'Arbitrer les contrôles non conformes ou à améliorer' : null,
+  ].filter((item): item is string => item !== null);
 
   return {
     risks: { open: openRisks.length, total: risks.length, byLevel: risksByLevel },
@@ -52,5 +64,8 @@ export async function buildGovernanceDashboard(organizationId: string) {
     controls: { total: controls.length, byStatus: controlsByStatus },
     nextCommittee: futureCommittees[0] ?? null,
     lastAnnualReview: pastAnnualReviews[0] ?? null,
+    nextServiceReview: futureServiceReviews[0] ?? null,
+    lastServiceReview: pastServiceReviews[0] ?? null,
+    agendaSuggestions,
   };
 }

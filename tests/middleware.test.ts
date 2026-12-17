@@ -31,6 +31,12 @@ describe('middleware', () => {
     expect(await res.json()).toEqual({ error: 'Non autorisé' });
   });
 
+  it('laisse passer /api/health sans session, mais pas une route qui commence pareil', async () => {
+    vi.mocked(getToken).mockResolvedValue(null);
+    expect((await call('/api/health')).headers.get('x-middleware-next')).toBe('1');
+    expect((await call('/api/healthcheck-admin')).status).toBe(401);
+  });
+
   it('laisse passer /api/auth/* sans session (login, inscription)', async () => {
     vi.mocked(getToken).mockResolvedValue(null);
     for (const path of ['/api/auth/session', '/api/auth/register', '/api/auth/callback/credentials']) {
@@ -49,7 +55,7 @@ describe('middleware', () => {
     vi.mocked(getToken).mockResolvedValue({ id: 'user-a', role: 'user' } as never);
     const denied = await call('/api/dashboard/alerts');
     expect(denied.status).toBe(403);
-    vi.mocked(getToken).mockResolvedValue({ id: 'admin', role: 'admin' } as never);
+    vi.mocked(getToken).mockResolvedValue({ id: 'admin', role: 'admin', mfaEnabled: true } as never);
     const ok = await call('/api/dashboard/alerts');
     expect(ok.headers.get('x-middleware-next')).toBe('1');
   });
@@ -74,5 +80,49 @@ describe('middleware', () => {
     const res = await call('/dashboard');
     expect(res.status).toBe(307);
     expect(res.headers.get('location')).toContain('/auth/login?callbackUrl=%2Fdashboard');
+  });
+});
+
+describe('MFA obligatoire pour les administrateurs', () => {
+  const admin = (mfaEnabled?: boolean) => ({ id: 'admin', role: 'admin', ...(mfaEnabled === undefined ? {} : { mfaEnabled }) }) as never;
+
+  it("403 JSON sur une API pour un admin sans MFA (ancien jeton sans l'information compris)", async () => {
+    for (const token of [admin(false), admin()]) {
+      vi.mocked(getToken).mockResolvedValue(token);
+      const res = await call('/api/organizations');
+      expect(res.status).toBe(403);
+      expect(await res.json()).toEqual({ error: 'Double authentification requise', code: 'MFA_REQUIRED' });
+    }
+  });
+
+  it('redirige les pages vers la sécurité du compte', async () => {
+    vi.mocked(getToken).mockResolvedValue(admin(false));
+    const res = await call('/dashboard');
+    expect(res.status).toBe(307);
+    expect(res.headers.get('location')).toContain('/account/security?mfa=required');
+  });
+
+  it("laisse l'admin sans MFA atteindre la page et l'API d'activation", async () => {
+    vi.mocked(getToken).mockResolvedValue(admin(false));
+    for (const path of ['/account/security', '/api/account/mfa']) {
+      expect((await call(path)).headers.get('x-middleware-next')).toBe('1');
+    }
+  });
+
+  it('laisse passer un admin avec MFA', async () => {
+    vi.mocked(getToken).mockResolvedValue(admin(true));
+    expect((await call('/api/organizations')).headers.get('x-middleware-next')).toBe('1');
+  });
+
+  it("ne touche pas les autres rôles (un non-admin sans MFA passe comme avant)", async () => {
+    vi.mocked(getToken).mockResolvedValue({ id: 'u', role: 'user' } as never);
+    expect((await call('/api/audits/abc')).headers.get('x-middleware-next')).toBe('1');
+  });
+
+  it("peut être désactivé en urgence avec ADMIN_MFA_REQUIRED=false", async () => {
+    vi.stubEnv('ADMIN_MFA_REQUIRED', 'false');
+    vi.mocked(getToken).mockResolvedValue(admin(false));
+    expect((await call('/api/organizations')).headers.get('x-middleware-next')).toBe('1');
+    vi.unstubAllEnvs();
   });
 });

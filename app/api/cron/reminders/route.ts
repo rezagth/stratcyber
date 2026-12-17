@@ -1,6 +1,7 @@
 import { timingSafeEqual } from 'crypto';
 import { NextRequest, NextResponse } from 'next/server';
 import { runReminderJob } from '@/lib/reminders/job';
+import { purgeExpiredData } from '@/lib/retention';
 
 function authorized(request: NextRequest): boolean | null {
   const secret = process.env.CRON_SECRET;
@@ -21,7 +22,16 @@ export async function GET(request: NextRequest) {
   if (ok === null) return NextResponse.json({ error: 'Tâche planifiée non configurée' }, { status: 503 });
   if (!ok) return NextResponse.json({ error: 'Non autorisé' }, { status: 401 });
   try {
-    return NextResponse.json(await runReminderJob());
+    const reminders = await runReminderJob();
+    // La purge ne doit pas faire échouer les relances : son échec est seulement signalé.
+    let retention: Awaited<ReturnType<typeof purgeExpiredData>> | { error: string };
+    try {
+      retention = await purgeExpiredData();
+    } catch (error) {
+      console.error('[cron:retention]', error instanceof Error ? error.message : 'erreur');
+      retention = { error: 'Échec de la purge' };
+    }
+    return NextResponse.json({ ...reminders, retention });
   } catch (error) {
     console.error('[cron:reminders]', error instanceof Error ? error.message : 'erreur');
     return NextResponse.json({ error: "Échec de la tâche de relances" }, { status: 500 });

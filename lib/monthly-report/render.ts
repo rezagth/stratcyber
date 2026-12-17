@@ -7,7 +7,7 @@ export async function renderMonthlyReportPdf(data: MonthlyReportData): Promise<B
   const browser = await launchPdfBrowser();
   try {
     const page = await browser.newPage();
-    await page.setContent(buildMonthlyReportHtml(data), { waitUntil: 'networkidle0' });
+    await page.setContent(buildMonthlyReportHtml(data), { waitUntil: 'load' }); // HTML autonome (aucune ressource externe) : « load » suffit
     const pdf = await page.pdf({
       format: 'A4',
       printBackground: true,

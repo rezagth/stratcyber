@@ -4,7 +4,7 @@
 
 ## 1. Avant de pousser
 - [ ] `npm run safe-commit` puis `git push origin dev`
-- [ ] `npx tsc --noEmit` et `npx vitest run` passent en local
+- [ ] `pnpm exec tsc --noEmit`, `pnpm test` et `pnpm exec next build` passent en local (la CI GitHub les relance à chaque push)
 
 ## 2. Base de données (Neon)
 - [ ] Faire une **sauvegarde avant** (voir `docs/sauvegardes.md`)
@@ -17,6 +17,7 @@
 - [ ] `CRON_SECRET` (sans lui, `/api/cron/reminders` répond 503)
 - [ ] Fournisseur e-mail (voir `docs/configuration-ia-email-relances.md`)
 - [ ] Clé IA : optionnelle ; sans elle les fonctions IA restent désactivées
+- [ ] Identité légale (mentions légales, confidentialité, contrats) : `INFRACYB_LEGAL_NAME`, `INFRACYB_SIRET`, `INFRACYB_ADDRESS`, `INFRACYB_REPRESENTATIVE`, `INFRACYB_CONTACT_EMAIL` (adresse professionnelle). Une variable vide s'affiche « à compléter » sur `/legal` et `/confidentialite`.
 
 ## 4. Test du déploiement de prévisualisation (obligatoire avant la prod)
 - [ ] Connexion admin, création d'un client de test
@@ -31,3 +32,5 @@
 - [ ] Fusion `dev` → `main` seulement si l'étape 4 est entièrement cochée
 - [ ] Supprimer les clients et comptes de test de la base de production
 - [ ] Vérifier le domaine, le HTTPS et les en-têtes de sécurité
+- [ ] Brancher un service de surveillance (ex. UptimeRobot, gratuit) sur `https://<domaine>/api/health` : il répond `{"status":"ok"}`, ou 503 si la base est inaccessible
+- [ ] Relire `/legal` et `/confidentialite` (aucun « à compléter » ne doit rester)

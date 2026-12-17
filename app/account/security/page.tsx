@@ -41,6 +41,12 @@ export default function AccountSecurityPage() {
     load();
   }, [load]);
 
+  // Le middleware renvoie ici un administrateur sans MFA avec ?mfa=required.
+  const [mfaRequired, setMfaRequired] = useState(false);
+  useEffect(() => {
+    setMfaRequired(new URLSearchParams(window.location.search).get('mfa') === 'required');
+  }, []);
+
   const run = async (fn: () => Promise<void>) => {
     setBusy(true);
     setError(null);
@@ -86,6 +92,12 @@ export default function AccountSecurityPage() {
           La double authentification protège les données de tous les clients si votre mot de passe fuite.
         </p>
       </div>
+
+      {mfaRequired && !status?.enabled && (
+        <div className="bg-amber-50 border border-amber-400 text-amber-900 px-4 py-3 rounded" role="status">
+          La double authentification est obligatoire pour un compte administrateur. Active-la ci-dessous pour accéder au reste de l’application.
+        </div>
+      )}
 
       {error && (
         <div className="bg-red-100 border border-red-400 text-red-700 px-4 py-3 rounded" role="alert">

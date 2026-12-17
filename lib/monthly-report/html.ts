@@ -31,7 +31,7 @@ function stat(label: string, value: string | number): string {
 
 /** Construit le rapport mensuel (module K) en HTML, prêt à être rendu en PDF par Puppeteer. */
 export function buildMonthlyReportHtml(data: MonthlyReportData): string {
-  const { organization, period, governance, budget, training, vulnerabilities, policies, securityAnswers, suppliers, incidentsInPeriod, actionsCompletedInPeriod } = data;
+  const { organization, period, governance, budget, training, vulnerabilities, policies, securityAnswers, suppliers, incidentsInPeriod, actionsCompletedInPeriod, resilience, accessReviews } = data;
 
   return `
 <!DOCTYPE html>
@@ -67,6 +67,12 @@ export function buildMonthlyReportHtml(data: MonthlyReportData): string {
   ${section('Profil de l\'organisation', `
     <p>${esc(organization.sector ?? 'Secteur non renseigné')} · ${esc(organization.size ?? 'Taille non renseignée')}</p>
     ${organization.missionScope ? `<p class="muted">${esc(organization.missionScope)}</p>` : ''}
+  `)}
+
+  ${section('Mission de RSSI externalisé', `
+    <p>État : <strong>${esc(organization.serviceStatus)}</strong> · Cadence : ${organization.serviceCadenceDays === 7 ? 'hebdomadaire' : organization.serviceCadenceDays === 14 ? 'toutes les deux semaines' : organization.serviceCadenceDays === 30 ? 'mensuelle' : 'trimestrielle'}${organization.serviceLead ? ` · Référent : ${esc(organization.serviceLead)}` : ''}</p>
+    <p>Dernier point RSSI validé : ${governance.lastServiceReview ? `${esc(governance.lastServiceReview.title)} (${fmtDate(governance.lastServiceReview.meetingDate)})` : '<span class="muted">aucun point validé</span>'}</p>
+    <p>Prochain point RSSI : ${governance.nextServiceReview ? `${esc(governance.nextServiceReview.title)} (${fmtDate(governance.nextServiceReview.meetingDate)})` : '<span class="muted">aucun point planifié</span>'}</p>
   `)}
 
   ${section('Synthèse gouvernance', `
@@ -114,6 +120,27 @@ export function buildMonthlyReportHtml(data: MonthlyReportData): string {
       ${stat('Avec clause de sécurité', suppliers.withSecurityClause)}
       ${stat('Revue en retard', suppliers.reviewLate)}
     </div>
+  `)}
+
+  ${section('Cartographie et continuité', `
+    <div class="stats">
+      ${stat('Actifs suivis', resilience.assets.total)}
+      ${stat('Actifs exposés à Internet', resilience.assets.internetExposed)}
+      ${stat('Actifs critiques', resilience.assets.critical)}
+      ${stat('Services métier critiques', resilience.criticalServices.length)}
+      ${stat('Exercices de reprise à programmer', resilience.criticalServices.filter((s) => s.exerciseOverdue).length)}
+    </div>
+    ${table(['Service métier', 'Criticité', 'RTO', 'RPO', 'Prochain exercice'], resilience.criticalServices.map((s) => [esc(s.name), esc(s.criticality), s.rtoHours === null ? '—' : `${s.rtoHours} h`, s.rpoHours === null ? '—' : `${s.rpoHours} h`, s.nextExerciseAt ? fmtDate(s.nextExerciseAt) : 'à planifier']))}
+  `)}
+
+  ${section('Revue des accès', `
+    <div class="stats">
+      ${stat('Systèmes revus', accessReviews.total)}
+      ${stat('Revues en cours ou à traiter', accessReviews.open)}
+      ${stat('Revues à renouveler', accessReviews.overdue)}
+    </div>
+    ${table(['Système', 'Dernière revue', 'Comptes privilégiés', 'Comptes inactifs', 'Couverture MFA', 'Statut', 'Prochaine revue'], accessReviews.items.map((r) => [esc(r.systemName), fmtDate(r.reviewDate), r.privilegedAccounts === null ? '—' : String(r.privilegedAccounts), r.inactiveAccounts === null ? '—' : String(r.inactiveAccounts), r.mfaCoveragePercent === null ? '—' : `${r.mfaCoveragePercent} %`, esc(r.status), r.nextReviewDate ? fmtDate(r.nextReviewDate) : 'à planifier']))}
+    <p class="muted">Volumes déclarés lors de la revue, sans connexion automatique aux annuaires du client.</p>
   `)}
 
   ${section(`Budget ${budget.fiscalYear}`, `

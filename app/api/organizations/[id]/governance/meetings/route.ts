@@ -5,7 +5,7 @@ import { jsonError, withApiAuth } from '@/lib/auth/api-auth';
 import { logActivity } from '@/lib/activity-log';
 import { parseGovernanceMeetingFields, MEETING_SELECT } from '@/lib/api/governance-fields';
 
-/** Comités et revues annuelles d'un client : administrateur uniquement. */
+/** Points RSSI, comités et revues annuelles d'un client : administrateur uniquement. */
 export const GET = withApiAuth<{ id: string }>(
   async (_request, { params }) => {
     const { id: organizationId } = await params;
@@ -19,7 +19,7 @@ export const GET = withApiAuth<{ id: string }>(
   { roles: ['admin'] }
 );
 
-/** Enregistre un comité ou une revue annuelle : administrateur uniquement. */
+/** Enregistre un point RSSI, un comité ou une revue annuelle : administrateur uniquement. */
 export const POST = withApiAuth<{ id: string }>(
   async (request, { params, user }) => {
     const { id: organizationId } = await params;

@@ -1,5 +1,5 @@
-# This workflow will do a clean installation of node dependencies, cache/restore them, build the source code and run tests across different versions of node
-# For more information see: https://docs.github.com/en/actions/automating-builds-and-tests/building-and-testing-nodejs
+# Vérifications à chaque push et pull request : mêmes outils que Vercel (pnpm, lockfile figé).
+# Aucune base n'est contactée : DATABASE_URL pointe vers une adresse factice.
 
 name: Node.js CI
 
@@ -11,25 +11,39 @@ on:
 
 jobs:
   build:
-
     runs-on: ubuntu-latest
 
     strategy:
       matrix:
         node-version: [20.x, 22.x]  # Node 18 est en fin de vie et vite 7 exige >= 20.19
-        # See supported Node.js release schedule at https://nodejs.org/en/about/releases/
+
+    env:
+      DATABASE_URL: postgresql://ci:ci@localhost:5432/ci  # valeur factice, aucune connexion
+      NEXTAUTH_SECRET: ci-secret-factice
+      NEXTAUTH_URL: http://localhost:3000
 
     steps:
     - uses: actions/checkout@v4
+    - uses: pnpm/action-setup@v4
+      with:
+        version: 10
     - name: Use Node.js ${{ matrix.node-version }}
       uses: actions/setup-node@v4
       with:
         node-version: ${{ matrix.node-version }}
-        cache: 'npm'
-    - run: npm ci
+        cache: 'pnpm'
+    - run: pnpm install --frozen-lockfile
     - name: Valider le schéma Prisma
-      run: npx prisma validate
-      env:
-        DATABASE_URL: postgresql://ci:ci@localhost:5432/ci  # valeur factice, validation sans connexion
-    # - run: npm run build --if-present
-    - run: npm test
+      run: pnpm exec prisma validate
+    - name: Typage
+      run: pnpm exec tsc --noEmit
+    - name: Tests
+      run: pnpm test
+    - name: Build
+      run: pnpm exec next build
+    - name: Failles critiques des dépendances
+      run: pnpm audit --prod --audit-level critical
+    # Le lint n'est pas encore bloquant (≈220 erreurs historiques) : affiché pour suivi.
+    - name: Lint (informatif)
+      run: pnpm exec next lint
+      continue-on-error: true
