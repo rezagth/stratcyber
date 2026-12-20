@@ -1,6 +1,6 @@
 import { randomBytes } from 'crypto';
 import { prisma } from '@/lib/db';
-import { planAllows } from '@/lib/billing/plans';
+import { organizationAllows } from '@/lib/billing/plans';
 
 /**
  * Page de confiance publique d'un client (/confiance/<slug>).
@@ -50,9 +50,9 @@ export async function getPublicTrustView(slug: string): Promise<PublicTrustView 
   if (typeof slug !== 'string' || !TRUST_SLUG_RE.test(slug)) return null;
   const organization = await prisma.organization.findFirst({
     where: { trustPageSlug: slug, trustPagePublished: true },
-    select: { id: true, name: true, plan: true, trustPageIntro: true, trustPagePublishedAt: true, updatedAt: true },
+    select: { id: true, name: true, plan: true, trialEndsAt: true, trustPageIntro: true, trustPagePublishedAt: true, updatedAt: true },
   });
-  if (!organization || !planAllows(organization.plan, 'trust_page')) return null;
+  if (!organization || !organizationAllows(organization, 'trust_page')) return null;
 
   const [controls, policies, audits] = await Promise.all([
     prisma.control.findMany({ where: { organizationId: organization.id }, select: { status: true, frameworks: true } }),
@@ -89,7 +89,7 @@ export async function getPublicTrustView(slug: string): Promise<PublicTrustView 
 export async function updateTrustPage(organizationId: string, body: unknown) {
   const organization = await prisma.organization.findFirst({
     where: { id: organizationId },
-    select: { id: true, name: true, plan: true, trustPagePublished: true, trustPageSlug: true, trustPagePublishedAt: true },
+    select: { id: true, name: true, plan: true, trialEndsAt: true, trustPagePublished: true, trustPageSlug: true, trustPagePublishedAt: true },
   });
   if (!organization) return { error: 'Client non trouvé', status: 404 } as const;
   const b = body && typeof body === 'object' ? (body as Record<string, unknown>) : {};
@@ -102,7 +102,7 @@ export async function updateTrustPage(organizationId: string, body: unknown) {
   }
   if (b.published !== undefined) {
     if (typeof b.published !== 'boolean') return { error: 'Valeur « publiée » invalide', status: 400 } as const;
-    if (b.published && !planAllows(organization.plan, 'trust_page')) {
+    if (b.published && !organizationAllows(organization, 'trust_page')) {
       return { error: 'La page de confiance est incluse dans les offres Pro et RSSI externalisé', status: 403 } as const;
     }
     data.trustPagePublished = b.published;
@@ -114,16 +114,16 @@ export async function updateTrustPage(organizationId: string, body: unknown) {
   const updated = await prisma.organization.update({
     where: { id: organizationId },
     data,
-    select: { trustPagePublished: true, trustPageSlug: true, trustPageIntro: true, trustPagePublishedAt: true, plan: true },
+    select: { trustPagePublished: true, trustPageSlug: true, trustPageIntro: true, trustPagePublishedAt: true, plan: true, trialEndsAt: true },
   });
-  return { trustPage: { ...updated, available: planAllows(updated.plan, 'trust_page') } } as const;
+  return { trustPage: { ...updated, available: organizationAllows(updated, 'trust_page') } } as const;
 }
 
 export async function readTrustPageSettings(organizationId: string) {
   const organization = await prisma.organization.findFirst({
     where: { id: organizationId },
-    select: { trustPagePublished: true, trustPageSlug: true, trustPageIntro: true, trustPagePublishedAt: true, plan: true },
+    select: { trustPagePublished: true, trustPageSlug: true, trustPageIntro: true, trustPagePublishedAt: true, plan: true, trialEndsAt: true },
   });
   if (!organization) return null;
-  return { ...organization, available: planAllows(organization.plan, 'trust_page') };
+  return { ...organization, available: organizationAllows(organization, 'trust_page') };
 }

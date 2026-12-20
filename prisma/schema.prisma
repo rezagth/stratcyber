@@ -37,6 +37,16 @@ model User {
   mfaRecoveryCodes String?  // JSON : empreintes SHA-256 des codes de secours restants
   mfaLastStep      Int?     // dernier pas TOTP accepté (refus du rejeu)
 
+  // Inscription en libre-service : la connexion est refusée tant que l'adresse n'est pas confirmée.
+  // Seule l'empreinte SHA-256 du jeton est stockée.
+  emailVerificationRequired  Boolean   @default(false)
+  emailVerificationTokenHash String?   @unique
+  emailVerificationExpiresAt DateTime?
+
+  // Mot de passe oublié : empreinte SHA-256 du jeton à usage unique, valable une heure.
+  passwordResetTokenHash String?   @unique
+  passwordResetExpiresAt DateTime?
+
   @@index([organizationId])
   @@index([partnerId])
 }
@@ -116,6 +126,10 @@ model Organization {
   trustPageSlug        String?   @unique
   trustPageIntro       String?
   trustPagePublishedAt DateTime?
+
+  // Essai gratuit ouvert par l'inscription en libre-service : offre Essentiel jusqu'à cette date
+  // (lib/billing/plans.ts, effectivePlan).
+  trialEndsAt DateTime?
 
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt

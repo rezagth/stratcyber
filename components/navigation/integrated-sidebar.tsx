@@ -182,6 +182,7 @@ const clientSections: NavSection[] = [
   {
     label: 'Ma sécurité',
     items: [
+      { title: 'Faire mon audit', url: '/client/audit/new', icon: ShieldCheck },
       { title: 'Plan d\'action', url: '/client/action-plan', icon: ListChecks },
       { title: 'Contrôles', url: '/client/controls', icon: ShieldCheck },
       { title: 'Risques et incidents', url: '/client/risks', icon: AlertTriangle },

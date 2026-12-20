@@ -10,6 +10,8 @@ export const PLANS = ['aucun', 'essentiel', 'pro', 'rssi'] as const;
 export type Plan = (typeof PLANS)[number];
 
 export const FEATURES = [
+  'self_audit',
+  'evidence_dossier',
   'action_plan_tracking',
   'policies',
   'evidence_register',
@@ -25,17 +27,17 @@ export const PLAN_DETAILS: Record<Plan, { label: string; monthlyPriceEurHt: numb
   essentiel: {
     label: 'Essentiel',
     monthlyPriceEurHt: 99,
-    features: ['action_plan_tracking', 'policies', 'evidence_register'],
+    features: ['self_audit', 'evidence_dossier', 'action_plan_tracking', 'policies', 'evidence_register'],
   },
   pro: {
     label: 'Pro',
     monthlyPriceEurHt: 249,
-    features: ['action_plan_tracking', 'policies', 'evidence_register', 'questionnaire_assist', 'trust_page', 'external_scan'],
+    features: ['self_audit', 'evidence_dossier', 'action_plan_tracking', 'policies', 'evidence_register', 'questionnaire_assist', 'trust_page', 'external_scan'],
   },
   rssi: {
     label: 'RSSI externalisé',
     monthlyPriceEurHt: 690, // « à partir de », grille du CRM
-    features: ['action_plan_tracking', 'policies', 'evidence_register', 'questionnaire_assist', 'trust_page', 'external_scan', 'ciso_service'],
+    features: ['self_audit', 'evidence_dossier', 'action_plan_tracking', 'policies', 'evidence_register', 'questionnaire_assist', 'trust_page', 'external_scan', 'ciso_service'],
   },
 };
 
@@ -60,4 +62,21 @@ export function planAllows(plan: unknown, feature: Feature): boolean {
 export function partnerMonthlyAmount(activeClients: number): number {
   const billable = Math.max(Math.max(0, Math.floor(activeClients)), PARTNER_MINIMUM_CLIENTS);
   return billable * PARTNER_PRICE_PER_CLIENT_EUR_HT;
+}
+
+/** Durée de l'essai gratuit ouvert à l'inscription en libre-service. */
+export const TRIAL_DAYS = 14;
+
+/**
+ * Offre réellement applicable : pendant l'essai, une organisation sans offre bénéficie de l'offre Essentiel.
+ * À utiliser à la place de `plan` partout où un droit est vérifié.
+ */
+export function effectivePlan(org: { plan?: unknown; trialEndsAt?: Date | string | null }, now = new Date()): Plan {
+  const plan = toPlan(org.plan);
+  if (plan !== 'aucun' || !org.trialEndsAt) return plan;
+  return new Date(org.trialEndsAt).getTime() > now.getTime() ? 'essentiel' : 'aucun';
+}
+
+export function organizationAllows(org: { plan?: unknown; trialEndsAt?: Date | string | null }, feature: Feature, now = new Date()): boolean {
+  return PLAN_DETAILS[effectivePlan(org, now)].features.includes(feature);
 }
