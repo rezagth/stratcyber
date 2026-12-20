@@ -25,6 +25,9 @@ model User {
   ownedEbooks Ebook[]
   organizationId String?
   organization   Organization? @relation(fields: [organizationId], references: [id], onDelete: SetNull)
+  // Compte 'partner' (expert-comptable, infogérant) : partenaire revendeur auquel il est rattaché.
+  partnerId      String?
+  partner        Partner? @relation(fields: [partnerId], references: [id], onDelete: SetNull)
   createdAt DateTime @default(now())
 
   // Double authentification (TOTP). Les secrets sont chiffrés (lib/auth/secret-box.ts).
@@ -34,7 +37,36 @@ model User {
   mfaRecoveryCodes String?  // JSON : empreintes SHA-256 des codes de secours restants
   mfaLastStep      Int?     // dernier pas TOTP accepté (refus du rejeu)
 
+  // Inscription en libre-service : la connexion est refusée tant que l'adresse n'est pas confirmée.
+  // Seule l'empreinte SHA-256 du jeton est stockée.
+  emailVerificationRequired  Boolean   @default(false)
+  emailVerificationTokenHash String?   @unique
+  emailVerificationExpiresAt DateTime?
+
+  // Mot de passe oublié : empreinte SHA-256 du jeton à usage unique, valable une heure.
+  passwordResetTokenHash String?   @unique
+  passwordResetExpiresAt DateTime?
+
   @@index([organizationId])
+  @@index([partnerId])
+}
+
+// Partenaire revendeur (expert-comptable, infogérant, courtier) : il propose StratCyber à ses
+// propres clients, sous sa marque. Un client direct d'InfraCyb n'a pas de partenaire (partnerId nul).
+model Partner {
+  id            String   @id @default(uuid())
+  name          String
+  slug          String   @unique // identifiant court, utilisé plus tard pour le sous-domaine
+  kind          String   @default("Expert-comptable") // 'Expert-comptable' | 'Infogérant' | 'Courtier' | 'Autre'
+  status        String   @default("Actif") // 'Actif' | 'Suspendu'
+  brandName     String?  // nom affiché à ses clients (marque blanche)
+  logoUrl       String?
+  primaryColor  String?  // couleur #RRGGBB
+  contactEmail  String?
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+  organizations Organization[]
+  users         User[]
 }
 
 // Limitation des tentatives de connexion (clé « email:… » ou « ip:… »).
@@ -81,6 +113,24 @@ model Organization {
   commercialOverdueDays Int?
   commercialStatusAt    DateTime?
 
+  // Partenaire revendeur qui suit ce client (null = client direct d'InfraCyb).
+  partnerId String?
+  partner   Partner? @relation(fields: [partnerId], references: [id], onDelete: SetNull)
+
+  // Offre souscrite : 'aucun' | 'essentiel' | 'pro' | 'rssi'. Elle ouvre les fonctions V2
+  // (lib/billing/plans.ts) ; les modules existants ne dépendent pas encore de l'offre.
+  plan String @default("aucun")
+
+  // Page de confiance publique (/confiance/<slug>) : désactivée tant que le client ne la publie pas.
+  trustPagePublished   Boolean   @default(false)
+  trustPageSlug        String?   @unique
+  trustPageIntro       String?
+  trustPagePublishedAt DateTime?
+
+  // Essai gratuit ouvert par l'inscription en libre-service : offre Essentiel jusqu'à cette date
+  // (lib/billing/plans.ts, effectivePlan).
+  trialEndsAt DateTime?
+
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
   users     User[]
@@ -106,6 +156,8 @@ model Organization {
   criticalServices CriticalBusinessService[]
   cisoTasks CisoServiceTask[]
   accessReviews AccessReview[]
+
+  @@index([partnerId])
 }
 
 // Contact côté client (module A). Un seul contact principal par organisation à la fois
