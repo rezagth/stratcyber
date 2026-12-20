@@ -25,3 +25,29 @@ pg_dump "$DATABASE_URL" --format=custom --no-owner -f "sauvegarde-$(date +%F).du
 4. Supprimer la base de test.
 
 Une sauvegarde jamais restaurée n'est pas une sauvegarde.
+
+## Automatisation (PRA de la plateforme, 20/12/2026)
+
+Le workflow `.github/workflows/backup.yml` fait chaque nuit le niveau 2 à votre place :
+`pg_dump` → chiffrement GPG → artefact GitHub conservé 30 jours. Il ne fait rien tant que ces deux
+secrets du dépôt ne sont pas définis (GitHub > Settings > Secrets and variables > Actions) :
+
+| Secret | Contenu |
+| --- | --- |
+| `BACKUP_DATABASE_URL` | chaîne de connexion Neon, idéalement d'un rôle en lecture seule dédié |
+| `BACKUP_GPG_PUBLIC_KEY` | clé publique GPG en armure ASCII (`gpg --armor --export <id>`) |
+
+La **clé privée** ne doit jamais aller dans GitHub : gardez-la hors ligne (clé USB chiffrée + copie
+papier de la phrase secrète). Sans elle, les sauvegardes sont illisibles, y compris pour vous.
+
+### Restaurer depuis une sauvegarde chiffrée
+
+1. Passer l'application en maintenance : variable `MAINTENANCE_MODE=true` dans Vercel, puis redéployer
+   (seule `/api/health` reste ouverte).
+2. Télécharger l'artefact `stratcyber-db-<n°>` depuis l'onglet Actions de GitHub.
+3. Déchiffrer : `gpg --output restauration.dump --decrypt stratcyber-<date>.dump.gpg`
+4. Créer une base vierge (nouvelle branche Neon) et restaurer :
+   `pg_restore --no-owner --no-privileges -d "<url de la base vierge>" restauration.dump`
+5. Vérifier : nombre de clients, derniers audits, connexion d'un compte de test.
+6. Remplacer `DATABASE_URL` dans Vercel par l'URL de la base restaurée, retirer `MAINTENANCE_MODE`,
+   redéployer, puis supprimer `restauration.dump` de votre poste.

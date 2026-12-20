@@ -1,0 +1,49 @@
+# Sauvegarde quotidienne chiffrée de la base de production (PRA de la plateforme, section 4).
+# Ne fait rien tant que les deux secrets du dépôt ne sont pas définis :
+#   BACKUP_DATABASE_URL     chaîne de connexion Neon en lecture (rôle dédié de préférence)
+#   BACKUP_GPG_PUBLIC_KEY   clé publique GPG (armure ASCII) ; la clé privée reste HORS de GitHub
+# Le fichier chiffré est conservé 30 jours comme artefact du workflow.
+name: Sauvegarde de la base
+
+on:
+  schedule:
+    - cron: '17 2 * * *'  # chaque nuit vers 3 h 17 (heure de Paris en hiver)
+  workflow_dispatch: {}
+
+permissions:
+  contents: read
+
+jobs:
+  backup:
+    runs-on: ubuntu-latest
+    env:
+      BACKUP_DATABASE_URL: ${{ secrets.BACKUP_DATABASE_URL }}
+      BACKUP_GPG_PUBLIC_KEY: ${{ secrets.BACKUP_GPG_PUBLIC_KEY }}
+    steps:
+      - name: Vérifier la configuration
+        id: config
+        run: |
+          if [ -z "$BACKUP_DATABASE_URL" ] || [ -z "$BACKUP_GPG_PUBLIC_KEY" ]; then
+            echo "Secrets de sauvegarde absents : rien à faire." ; echo "ready=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "ready=true" >> "$GITHUB_OUTPUT"
+          fi
+      - uses: actions/checkout@v4
+        if: steps.config.outputs.ready == 'true'
+      - name: Installer le client PostgreSQL 17
+        if: steps.config.outputs.ready == 'true'
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq postgresql-common
+          sudo /usr/share/postgresql-common/pgdg/apt.postgresql.org.sh -y
+          sudo apt-get install -y -qq postgresql-client-17
+      - name: Exporter et chiffrer
+        if: steps.config.outputs.ready == 'true'
+        run: bash scripts/backup-db.sh
+      - uses: actions/upload-artifact@v4
+        if: steps.config.outputs.ready == 'true'
+        with:
+          name: stratcyber-db-${{ github.run_id }}
+          path: backup/*.gpg
+          retention-days: 30
+          if-no-files-found: error

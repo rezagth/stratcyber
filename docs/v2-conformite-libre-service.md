@@ -1,0 +1,46 @@
+# V2 — conformité en libre-service et marque blanche (20/12/2026)
+
+Branche `v2/conformite-libre-service`. Référence fonctionnelle : PRD V2 et spécification technique V2
+dans Notion (InfraCyb — Centre de pilotage).
+
+## Ce que la branche ajoute
+
+| Brique | Où | Accès |
+| --- | --- | --- |
+| Partenaires revendeurs (modèle `Partner`, rôle `partner`) | `lib/partners/*`, `app/api/admin/partners/*`, `app/api/partner/*`, `/partner`, `/dashboard/partners` | admin pour la gestion ; partenaire confiné à `/partner` et à SES clients |
+| Offres et droits (`Organization.plan`) | `lib/billing/plans.ts`, `PATCH /api/organizations/[id]/plan` | admin |
+| Test d'éligibilité NIS2 | `lib/compliance/nis2-eligibility.ts`, `POST /api/organizations/[id]/nis2-eligibility` (admin), `GET/POST /api/public/nis2-eligibility` (public, sans base) | — |
+| Page de confiance publique | `lib/trust/public-view.ts`, `/confiance/<slug>`, `/client/trust-page` | client (offres Pro et RSSI) et admin |
+| Pré-remplissage d'un questionnaire entier | `lib/security-answers/bulk.ts`, `/client/questionnaire-import` | client (Pro et RSSI) et admin |
+| Mode maintenance | `middleware.ts`, variable `MAINTENANCE_MODE` | — |
+| Sauvegarde quotidienne chiffrée | `.github/workflows/backup.yml`, `scripts/backup-db.sh` | voir `docs/sauvegardes.md` |
+
+Règles de sécurité tenues par les tests (`tests/api/partners.test.ts`, `trust-page.test.ts`,
+`security-answers-bulk.test.ts`, `public-nis2.test.ts`, `middleware.test.ts`) :
+
+- un partenaire ne voit et ne crée que des clients rattachés à SON `partnerId`, toujours lu dans la session ;
+- un partenaire n'atteint aucune route d'administration existante (`organizationScopeWhere` le refuse et
+  le middleware le confine) ; la double authentification lui est imposée comme à l'administrateur ;
+- la page de confiance ne publie que des agrégats et des titres, jamais un score, un constat ou une preuve,
+  et disparaît si l'offre ne l'inclut plus ;
+- le pré-remplissage ne propose que des réponses déjà données par l'entreprise et n'enregistre rien.
+
+## Mise en production
+
+1. Fusionner la branche dans `dev`, vérifier la CI, puis dans `master`.
+2. Appliquer la migration : `npx prisma migrate deploy` (migration `202612200001_partners_plans_trust_page`,
+   purement additive : les clients existants restent directs, sans offre, sans page publiée).
+3. Variables d'environnement facultatives :
+   - `PUBLIC_API_ALLOWED_ORIGINS` (par défaut `https://infracyb.fr,https://www.infracyb.fr`) ;
+   - `PARTNER_MFA_REQUIRED=false` seulement en cas d'urgence ;
+   - `MAINTENANCE_MODE=true` pendant une restauration.
+4. Fixer l'offre de chaque client existant dans `/dashboard/partners` (sinon `aucun`).
+
+## Ce qui reste hors de cette branche
+
+- Paiement en ligne (Stripe ou Mollie) : à brancher après le choix du fournisseur et l'immatriculation
+  (SIRET, TVA). Le webhook écrira `Organization.plan` ; la logique de droits existe déjà.
+- Marque blanche complète (sous-domaine par partenaire, PDF aux couleurs du partenaire) : les champs
+  `Partner.brandName`, `logoUrl` et `primaryColor` sont prêts, l'espace partenaire les utilise déjà.
+- Connecteurs Microsoft 365 et Google Workspace.
+- Formulaire NIS2 sur le site infracyb.fr (autre dépôt) : il appelle `POST /api/public/nis2-eligibility`.
