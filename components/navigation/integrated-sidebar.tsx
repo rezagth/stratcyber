@@ -12,6 +12,8 @@ import {
   ClipboardList,
   FileText,
   FolderCheck,
+  Globe,
+  Handshake,
   Home,
   KeyRound,
   Landmark,
@@ -150,6 +152,7 @@ const adminSections: NavSection[] = [
     items: [
       { title: 'Mes clients', url: '/dashboard/organizations', icon: Users },
       { title: 'Missions RSSI', url: '/dashboard/missions', icon: ListChecks },
+      { title: 'Partenaires', url: '/dashboard/partners', icon: Handshake },
       {
         title: 'Audits',
         icon: Shield,
@@ -190,6 +193,8 @@ const clientSections: NavSection[] = [
     items: [
       { title: 'Politiques', url: '/client/policies', icon: FileText },
       { title: 'Questionnaires', url: '/client/security-answers', icon: ClipboardList },
+      { title: 'Pré-remplir un questionnaire', url: '/client/questionnaire-import', icon: ClipboardList },
+      { title: 'Page de confiance', url: '/client/trust-page', icon: Globe },
       { title: 'Gouvernance', url: '/client/governance', icon: Landmark },
     ],
   },
@@ -203,6 +208,12 @@ const clientSections: NavSection[] = [
       { title: 'Sécurité du compte', url: '/account/security', icon: KeyRound },
     ],
   },
+]
+
+// Espace partenaire (expert-comptable, infogérant) : ses clients et la sécurité de son compte.
+const partnerSections: NavSection[] = [
+  { items: [{ title: 'Mes clients', url: '/partner', icon: Users, exact: true }] },
+  { items: [{ title: 'Sécurité du compte', url: '/account/security', icon: KeyRound }] },
 ]
 
 // Actif sur l'adresse exacte ou sur ses sous-pages (/dashboard/organizations/<id>)
@@ -223,7 +234,7 @@ export function IntegratedSidebar({
   // Menu selon le rôle : client = espace dédié, admin = menus de base + cockpit
   const role = session?.user?.role
   const sections: NavSection[] =
-    role === 'client' ? clientSections : role === 'admin' ? adminSections : [{ items: navigationItems }]
+    role === 'client' ? clientSections : role === 'admin' ? adminSections : role === 'partner' ? partnerSections : [{ items: navigationItems }]
   const isClientView = role === 'client'
 
   const sidebarWidth = isCompact ? 'w-16' : 'w-60'
