@@ -14,6 +14,13 @@ dans Notion (InfraCyb — Centre de pilotage).
 | Pré-remplissage d'un questionnaire entier | `lib/security-answers/bulk.ts`, `/client/questionnaire-import` | client (Pro et RSSI) et admin |
 | Mode maintenance | `middleware.ts`, variable `MAINTENANCE_MODE` | — |
 | Sauvegarde quotidienne chiffrée | `.github/workflows/backup.yml`, `scripts/backup-db.sh` | voir `docs/sauvegardes.md` |
+| Audit en libre-service | `app/strategie/actions.ts` (compte client), `/client/audit/new`, `lib/audit/generate-plan.ts` | client (Essentiel, Pro, RSSI ou essai) |
+| Essai gratuit de 14 jours | `Organization.trialEndsAt`, `effectivePlan` dans `lib/billing/plans.ts` | — |
+| Inscription en libre-service avec confirmation de l'adresse | `lib/auth/signup.ts`, `/inscription`, `/api/public/signup`, `/api/public/verify-email` | public, fermé sans `SELF_SIGNUP_ENABLED=true` |
+| Mot de passe oublié | `lib/auth/password-reset.ts`, `/auth/mot-de-passe-oublie`, `/auth/nouveau-mot-de-passe` | public |
+| Dossier de sécurité à remettre (client, assureur) | `lib/organizations/evidence-dossier.ts`, `/api/client/evidence-dossier`, bouton dans « Mes preuves » | client (offres payantes ou essai) et admin |
+| Import d'un questionnaire Excel | `/client/questionnaire-import` (lu dans le navigateur, dépendance `read-excel-file`) | client |
+| Conditions générales d'utilisation | `/conditions` | public |
 
 Règles de sécurité tenues par les tests (`tests/api/partners.test.ts`, `trust-page.test.ts`,
 `security-answers-bulk.test.ts`, `public-nis2.test.ts`, `middleware.test.ts`) :
@@ -34,7 +41,16 @@ Règles de sécurité tenues par les tests (`tests/api/partners.test.ts`, `trust
    - `PUBLIC_API_ALLOWED_ORIGINS` (par défaut `https://infracyb.fr,https://www.infracyb.fr`) ;
    - `PARTNER_MFA_REQUIRED=false` seulement en cas d'urgence ;
    - `MAINTENANCE_MODE=true` pendant une restauration.
-4. Fixer l'offre de chaque client existant dans `/dashboard/partners` (sinon `aucun`).
+4. Appliquer aussi la migration `202612200002_self_service` (additive).
+5. Fixer l'offre de chaque client existant dans `/dashboard/partners` (sinon `aucun`).
+
+### Avant d'ouvrir l'inscription en libre-service (`SELF_SIGNUP_ENABLED=true`)
+
+- `EMAIL_MODE=live` avec Resend configuré : en simulation, les liens de confirmation et de mot de passe
+  oublié ne partent pas et personne ne peut activer son compte.
+- Faire relire `/conditions` par un juriste (durées, limitation de responsabilité, résiliation) et
+  compléter l'identité légale (variables `INFRACYB_*`, SIRET).
+- Vérifier que `NEXTAUTH_URL` est l'adresse publique : elle sert à construire les liens envoyés par e-mail.
 
 ## Ce qui reste hors de cette branche
 

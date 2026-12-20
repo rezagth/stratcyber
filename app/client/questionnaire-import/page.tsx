@@ -17,6 +17,24 @@ export default function QuestionnaireImportPage() {
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
 
+  // Fichier Excel lu DANS le navigateur : seule la première colonne (les questions) part au serveur.
+  async function loadExcel(file: File | undefined) {
+    if (!file) return;
+    setError(null);
+    if (file.size > 5 * 1024 * 1024) { setError('Fichier trop volumineux (5 Mo maximum).'); return; }
+    try {
+      const { default: readXlsxFile } = await import('read-excel-file');
+      const rows = await readXlsxFile(file);
+      const questions = rows
+        .map((row) => (row[0] == null ? '' : String(row[0]).replace(/\s+/g, ' ').trim()))
+        .filter(Boolean);
+      setText(questions.join('\n'));
+      setIsCsv(false);
+    } catch {
+      setError('Lecture du fichier impossible : utilisez un fichier .xlsx avec les questions en première colonne.');
+    }
+  }
+
   async function run(format: 'json' | 'csv') {
     setBusy(true); setError(null);
     try {
@@ -43,11 +61,16 @@ export default function QuestionnaireImportPage() {
         <CardHeader>
           <CardTitle>Questionnaire reçu</CardTitle>
           <CardDescription>
-            Collez les questions (une par ligne, ou le contenu d&apos;un fichier CSV avec la question en première colonne).
+            Importez le fichier Excel reçu, ou collez les questions (une par ligne, ou le contenu d&apos;un fichier CSV avec la question en première colonne).
             Seules vos réponses déjà enregistrées sont proposées : relisez chaque ligne avant de l&apos;envoyer.
           </CardDescription>
         </CardHeader>
         <CardContent className="space-y-3">
+          <label className="block text-sm">
+            Importer un fichier Excel (.xlsx, questions en première colonne) :
+            <input type="file" accept=".xlsx,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" className="mt-1 block text-sm"
+              onChange={(e) => void loadExcel(e.target.files?.[0])} />
+          </label>
           <Textarea rows={10} value={text} onChange={(e) => setText(e.target.value)} placeholder="Utilisez-vous l'authentification multifacteur ?" />
           <label className="flex items-center gap-2 text-sm">
             <input type="checkbox" checked={isCsv} onChange={(e) => setIsCsv(e.target.checked)} />
