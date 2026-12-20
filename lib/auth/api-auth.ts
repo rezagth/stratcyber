@@ -2,7 +2,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import { getServerSession } from 'next-auth';
 import { authOptions } from '@/lib/auth/options';
 
-export type Role = 'admin' | 'user' | 'client';
+export type Role = 'admin' | 'user' | 'client' | 'partner';
 
 export type AuthedUser = {
   id: string;
@@ -11,6 +11,8 @@ export type AuthedUser = {
   name?: string | null;
   /** Renseigné pour les comptes 'client' : organisation à laquelle ils sont rattachés. */
   organizationId?: string | null;
+  /** Renseigné pour les comptes 'partner' : partenaire revendeur auquel ils sont rattachés. */
+  partnerId?: string | null;
 };
 
 type AuthedContext<P> = { params: Promise<P>; user: AuthedUser };
@@ -38,6 +40,7 @@ export async function getSessionUser(): Promise<AuthedUser | null> {
     email: user.email,
     name: user.name,
     organizationId: user.organizationId ?? null,
+    partnerId: user.partnerId ?? null,
   };
 }
 

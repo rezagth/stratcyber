@@ -39,11 +39,12 @@ export const authOptions: NextAuthOptions = {
         token.id = user.id;
         token.role = user.role;
         token.organizationId = user.organizationId ?? null;
+        token.partnerId = user.partnerId ?? null;
         token.mfaEnabled = user.mfaEnabled === true;
       }
-      // Un admin sans MFA l'active depuis /account/security : on relit l'état en base pour que le jeton
-      // le sache sans reconnexion (le middleware, lui, ne lit que le jeton).
-      if (!user && token.role === 'admin' && token.mfaEnabled !== true && token.id) {
+      // Un admin ou un partenaire sans MFA l'active depuis /account/security : on relit l'état en base pour
+      // que le jeton le sache sans reconnexion (le middleware, lui, ne lit que le jeton).
+      if (!user && (token.role === 'admin' || token.role === 'partner') && token.mfaEnabled !== true && token.id) {
         const account = await prisma.user.findUnique({ where: { id: token.id } });
         token.mfaEnabled = account?.mfaEnabled === true;
       }
@@ -54,6 +55,7 @@ export const authOptions: NextAuthOptions = {
         session.user.id = token.id as string;
         session.user.role = token.role as string;
         session.user.organizationId = (token.organizationId as string | null | undefined) ?? null;
+        session.user.partnerId = (token.partnerId as string | null | undefined) ?? null;
       }
       return session;
     }

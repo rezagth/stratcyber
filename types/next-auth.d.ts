@@ -8,6 +8,7 @@ declare module 'next-auth' {
       name?: string | null;
       role: string;
       organizationId?: string | null;
+      partnerId?: string | null;
     };
   }
 
@@ -17,6 +18,7 @@ declare module 'next-auth' {
     name?: string | null;
     role: string;
     organizationId?: string | null;
+    partnerId?: string | null;
     mfaEnabled?: boolean;
   }
 }

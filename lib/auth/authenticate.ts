@@ -35,6 +35,7 @@ export type AuthenticatedUser = {
   name: string | null;
   role: string;
   organizationId: string | null;
+  partnerId: string | null;
   mfaEnabled: boolean;
 };
 
@@ -93,6 +94,7 @@ export async function authenticate(
     name: user.name ?? null,
     role: user.role,
     organizationId: user.organizationId ?? null,
+    partnerId: user.partnerId ?? null,
     mfaEnabled: user.mfaEnabled === true,
   };
 }

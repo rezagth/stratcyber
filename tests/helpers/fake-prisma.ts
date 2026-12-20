@@ -13,6 +13,7 @@ type Row = Record<string, any>;
 const TABLES = [
   'user',
   'organization',
+  'partner',
   'actionStatus',
   'activityLog',
   'audit',
@@ -68,7 +69,7 @@ const advisoryLocks = new Map<string, Promise<unknown>>();
 const releasers = new Map<string, () => void>();
 
 // Colonnes @unique : une seconde insertion échoue comme en base (P2002)
-const UNIQUE: Partial<Record<Table, string[]>> = { emailLog: ['key'] };
+const UNIQUE: Partial<Record<Table, string[]>> = { emailLog: ['key'], partner: ['slug'] };
 
 const db: Record<Table, Row[]> = Object.fromEntries(TABLES.map((t) => [t, []])) as any;
 
@@ -328,6 +329,7 @@ export const fakePrisma = {
   organization: model('organization'),
   actionStatus: model('actionStatus'),
   activityLog: model('activityLog'),
+  partner: model('partner'),
   complianceScore: model('complianceScore'),
   audit: model('audit'),
   auditResponse: model('auditResponse'),
