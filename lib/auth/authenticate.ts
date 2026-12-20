@@ -27,6 +27,7 @@ export const AUTH_ERRORS = {
   mfaRequired: 'MFA_REQUIRED',
   mfaInvalid: 'Code de vérification invalide',
   locked: LOCKED_MESSAGE,
+  emailNotVerified: 'Adresse e-mail non confirmée : cliquez sur le lien reçu lors de votre inscription.',
 } as const;
 
 export type AuthenticatedUser = {
@@ -70,6 +71,10 @@ export async function authenticate(
   const hash = user?.password ?? (await dummyHash());
   const passwordOk = await bcrypt.compare(password, hash);
   if (!user || !passwordOk) return fail(AUTH_ERRORS.invalid);
+
+  // Inscription en libre-service : pas de connexion avant la confirmation de l'adresse. Vérifié APRÈS le
+  // mot de passe, pour ne rien révéler d'un compte à qui ne connaît pas son mot de passe.
+  if (user.emailVerificationRequired) throw new Error(AUTH_ERRORS.emailNotVerified);
 
   if (user.mfaEnabled) {
     const code = input.totp?.trim() ?? '';

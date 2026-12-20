@@ -6,7 +6,8 @@ import { getToken } from 'next-auth/jwt';
 // /api/cron/ n'a pas de session : la route vérifie elle-même CRON_SECRET et reste fermée sans lui.
 // /api/integrations/ : la route vérifie elle-même la signature HMAC du CRM et reste fermée sans secret.
 // /api/health : route de santé pour la surveillance, ne renvoie que « ok » ou « erreur ».
-// /api/public/ : calculs publics sans base ni donnée conservée (test NIS2 du diagnostic gratuit).
+// /api/public/ : test NIS2 du diagnostic gratuit (sans base), inscription en libre-service et confirmation
+// d'adresse (fermées sans SELF_SIGNUP_ENABLED=true, limitées par adresse IP).
 const PUBLIC_API_PREFIXES = ['/api/auth/', '/api/cron/', '/api/integrations/', '/api/public/'];
 const PUBLIC_API_PATHS = ['/api/health'];
 
