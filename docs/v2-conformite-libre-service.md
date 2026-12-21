@@ -60,3 +60,24 @@ Règles de sécurité tenues par les tests (`tests/api/partners.test.ts`, `trust
   `Partner.brandName`, `logoUrl` et `primaryColor` sont prêts, l'espace partenaire les utilise déjà.
 - Connecteurs Microsoft 365 et Google Workspace.
 - Formulaire NIS2 sur le site infracyb.fr (autre dépôt) : il appelle `POST /api/public/nis2-eligibility`.
+
+## Branche `v3/finitions` (21/12/2026)
+
+| Brique | Où | À activer |
+| --- | --- | --- |
+| Paiement Stripe (Essentiel, Pro), portail client, webhook signé et idempotent | `lib/billing/stripe.ts`, `/client/abonnement`, `/api/client/billing/*`, `/api/public/stripe-webhook` | `STRIPE_SECRET_KEY`, `STRIPE_WEBHOOK_SECRET`, `STRIPE_PRICE_ESSENTIEL`, `STRIPE_PRICE_PRO` ; webhook Stripe vers `/api/public/stripe-webhook` avec les événements `checkout.session.completed`, `customer.subscription.updated`, `customer.subscription.deleted` |
+| E-mails de l'essai (bienvenue, J-3, fin) | `lib/trial/emails.ts`, appelé par la tâche planifiée quotidienne existante | `CRON_SECRET` et `EMAIL_MODE=live` |
+| Brouillons IA pour les questions sans réponse (seule la question est envoyée) | `lib/security-answers/bulk.ts` | `ANTHROPIC_API_KEY` et `AI_MODEL` |
+| Progression entre deux audits | `lib/audit/compare.ts`, carte sur l'accueil client | — |
+| Marque du partenaire chez ses clients (bandeau, dossier de sécurité) | `lib/partners/branding.ts` | renseigner nom de marque, logo https et couleur du partenaire |
+| Alerte sur erreur serveur | `instrumentation.ts`, `lib/observability/alert.ts` | `ERROR_ALERT_WEBHOOK_URL` (https : Slack, Discord, Mattermost…) |
+| Client de démonstration fictif complet | `lib/demo/seed.ts`, bouton dans `/dashboard/partners` | — |
+
+Migration à appliquer : `202612210001_billing_stripe` (additive).
+
+Règle tenue par les tests (`tests/api/v3-finitions.test.ts`) : l'offre d'un client ne change JAMAIS au
+retour du navigateur, seulement sur un webhook signé par Stripe ; un événement rejoué n'est appliqué
+qu'une fois ; l'offre RSSI externalisé n'est jamais modifiée par Stripe.
+
+Testez d'abord en mode test Stripe (`sk_test_...`, carte 4242 4242 4242 4242), avec la Stripe CLI :
+`stripe listen --forward-to <adresse>/api/public/stripe-webhook`.

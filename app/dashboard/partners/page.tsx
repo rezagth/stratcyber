@@ -28,6 +28,7 @@ export default function PartnersAdminPage() {
   const [draft, setDraft] = useState({ name: '', slug: '', kind: KINDS[0], contactEmail: '' });
   const [account, setAccount] = useState({ partnerId: '', email: '', name: '', password: '' });
   const [attach, setAttach] = useState({ partnerId: '', organizationId: '' });
+  const [demo, setDemo] = useState({ clientEmail: '', clientPassword: '' });
 
   const load = useCallback(async () => {
     try {
@@ -139,6 +140,20 @@ export default function PartnersAdminPage() {
               <Button key={value} size="sm" variant="outline" disabled={!attach.organizationId}
                 onClick={() => run(() => call(`/api/organizations/${attach.organizationId}/plan`, 'PATCH', { plan: value }), `Offre « ${label} » enregistrée.`)}>{label}</Button>
             ))}
+          </div>
+        </CardContent>
+      </Card>
+
+      <Card>
+        <CardHeader>
+          <CardTitle>Client de démonstration</CardTitle>
+          <CardDescription>Entreprise fictive complète (deux audits, plan d&apos;action, preuves, politiques, page de confiance) pour vos rendez-vous.</CardDescription>
+        </CardHeader>
+        <CardContent className="grid gap-3 sm:grid-cols-3">
+          <div><Label>E-mail du compte de démo (facultatif)</Label><Input type="email" value={demo.clientEmail} onChange={(e) => setDemo({ ...demo, clientEmail: e.target.value })} /></div>
+          <div><Label>Mot de passe (12 caractères minimum)</Label><Input type="password" value={demo.clientPassword} onChange={(e) => setDemo({ ...demo, clientPassword: e.target.value })} /></div>
+          <div className="flex items-end">
+            <Button onClick={() => run(() => call('/api/admin/demo', 'POST', demo), 'Client de démonstration prêt (s’il existait déjà, rien n’a été modifié).')}>Créer la démo</Button>
           </div>
         </CardContent>
       </Card>

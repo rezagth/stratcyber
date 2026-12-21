@@ -9,6 +9,8 @@ import { OnboardingGuide } from '@/components/client/onboarding-guide';
 import { Panel, Donut, Trend } from '@/components/dashboard/DashboardOverview';
 import { AlertTriangle, ArrowRight, CheckCircle2, ClipboardList, FileText, FolderCheck, Landmark, ListChecks, ShieldCheck, TrendingUp, User2, Wallet, Building2, BookOpen } from 'lucide-react';
 import { MonthlyReportButton } from '@/components/monthly-report-button';
+import { PartnerBrand } from '@/components/client/partner-brand';
+import { AuditProgress } from '@/components/client/audit-progress';
 
 type ClientAction = { id: string; priority: string; status: string; dueDate: string | null; proofOfCompletion?: string | null };
 type ClientAudit = { id: string; createdAt: string; score: number | null; maturity: string | null };
@@ -74,6 +76,9 @@ export default function ClientHomePage() {
           <Button variant="outline" onClick={() => signOut({ callbackUrl: '/auth/login' })}>Se déconnecter</Button>
         </div>
       </header>
+
+      <PartnerBrand />
+      <AuditProgress />
 
       <OnboardingGuide userKey={session?.user?.email} state={{
         loaded: actionsLoaded && audits !== null && profile !== null,

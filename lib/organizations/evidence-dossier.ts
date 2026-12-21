@@ -1,4 +1,5 @@
 import { prisma } from '@/lib/db';
+import { brandingForOrganization } from '@/lib/partners/branding';
 
 /**
  * Dossier de preuves de sécurité d'une entreprise, à remettre à un client donneur d'ordre ou à un assureur.
@@ -10,6 +11,8 @@ import { prisma } from '@/lib/db';
 export type EvidenceDossier = {
   organizationName: string;
   generatedAt: Date;
+  /** Partenaire qui accompagne l'entreprise (marque blanche), affiché en tête du dossier. */
+  partnerName: string | null;
   lastAudit: { date: Date; score: number | null; maturity: string | null } | null;
   actions: { total: number; done: number; inProgress: number };
   controls: {
@@ -42,11 +45,13 @@ export async function buildEvidenceDossier(organizationId: string, now = new Dat
     prisma.clientPolicyDocument.findMany({ where: { ...byOrg, status: 'Validé' }, orderBy: { title: 'asc' }, select: { title: true, version: true, validatedAt: true, validatedByName: true } }),
     prisma.securityAnswer.findMany({ where: { ...byOrg, status: 'Validé' }, select: { question: true, answer: true, isNotApplicable: true, notApplicableReason: true, category: true } }),
   ]);
+  const branding = await brandingForOrganization(organization.id);
   const latest = [...audits].sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime())[0];
 
   return {
     organizationName: organization.name,
     generatedAt: now,
+    partnerName: branding?.name ?? null,
     lastAudit: latest ? { date: new Date(latest.createdAt), score: latest.score ?? null, maturity: latest.maturity ?? null } : null,
     actions: {
       total: actions.length,
@@ -105,7 +110,7 @@ export function renderEvidenceDossierHtml(dossier: EvidenceDossier): string {
   @media print { body { margin: 0; } a { color: inherit; } }
 </style></head><body>
 <h1>Dossier de sécurité de l'information</h1>
-<p><strong>${esc(dossier.organizationName)}</strong> — établi le ${d(dossier.generatedAt)}</p>
+<p><strong>${esc(dossier.organizationName)}</strong> — établi le ${d(dossier.generatedAt)}${dossier.partnerName ? ` — accompagné par ${esc(dossier.partnerName)}` : ''}</p>
 <div class="kpis">
   <div class="kpi">Mesures conformes<br><strong>${compliant} / ${assessed}</strong></div>
   <div class="kpi">Plan d'action<br><strong>${dossier.actions.done} / ${dossier.actions.total} actions terminées</strong></div>

@@ -2,6 +2,7 @@ import { timingSafeEqual } from 'crypto';
 import { NextRequest, NextResponse } from 'next/server';
 import { runReminderJob } from '@/lib/reminders/job';
 import { purgeExpiredData } from '@/lib/retention';
+import { runTrialEmailJob } from '@/lib/trial/emails';
 
 function authorized(request: NextRequest): boolean | null {
   const secret = process.env.CRON_SECRET;
@@ -31,7 +32,15 @@ export async function GET(request: NextRequest) {
       console.error('[cron:retention]', error instanceof Error ? error.message : 'erreur');
       retention = { error: 'Échec de la purge' };
     }
-    return NextResponse.json({ ...reminders, retention });
+    // Les e-mails de l'essai ne doivent pas non plus faire échouer les relances.
+    let trial: Awaited<ReturnType<typeof runTrialEmailJob>> | { error: string };
+    try {
+      trial = await runTrialEmailJob();
+    } catch (error) {
+      console.error('[cron:trial]', error instanceof Error ? error.message : 'erreur');
+      trial = { error: 'Échec des e-mails d\'essai' };
+    }
+    return NextResponse.json({ ...reminders, retention, trial });
   } catch (error) {
     console.error('[cron:reminders]', error instanceof Error ? error.message : 'erreur');
     return NextResponse.json({ error: "Échec de la tâche de relances" }, { status: 500 });

@@ -50,6 +50,8 @@ export function parseQuestionList(text: string, { csv = false } = {}): { questio
 
 export type BulkProposal = {
   question: string;
+  /** Brouillon IA générique pour une question sans réponse existante : toujours à adapter et à vérifier. */
+  aiDraft?: string | null;
   proposal: null | {
     answerId: string; sourceQuestion: string; answer: string | null; isNotApplicable: boolean;
     notApplicableReason: string | null; status: string; score: number;
@@ -82,13 +84,43 @@ export function toPrefillCsv(proposals: BulkProposal[]): string {
     const a = p.proposal;
     lines.push([
       p.question,
-      a && !a.isNotApplicable ? (a.answer ?? '') : '',
+      a && !a.isNotApplicable ? (a.answer ?? '') : (!a && p.aiDraft ? p.aiDraft : ''),
       a ? (a.isNotApplicable ? 'Oui' : 'Non') : '',
       a?.notApplicableReason ?? '',
       a?.sourceQuestion ?? '',
       a?.status ?? '',
-      a ? 'Proposition à valider' : 'Sans réponse : à rédiger',
+      a ? 'Proposition à valider' : p.aiDraft ? 'Brouillon IA à adapter et vérifier' : 'Sans réponse : à rédiger',
     ].map(cell).join(','));
   }
   return `\uFEFF${lines.join('\n')}\n`;
+}
+
+export const MAX_AI_DRAFTS = 20;
+const AI_SYSTEM = [
+  'Tu aides une PME française à répondre à un questionnaire de sécurité envoyé par un client ou un assureur.',
+  'Rédige un brouillon de réponse court (3 phrases au plus), en français, factuel et prudent.',
+  'Tu ne connais pas l\'entreprise : n\'invente aucun fait. Mets entre crochets ce que l\'entreprise doit compléter,',
+  'par exemple [outil utilisé] ou [fréquence]. Ne réponds jamais « oui » à sa place : propose la formulation à adapter.',
+].join(' ');
+
+/**
+ * Ajoute un brouillon IA aux questions sans réponse existante (au plus 20 par envoi).
+ * Seule la question est envoyée au modèle : aucune donnée de l'entreprise. Sans IA configurée, ne fait rien.
+ */
+export async function addAiDrafts(
+  proposals: BulkProposal[],
+  generate: (prompt: { system: string; user: string; maxTokens?: number }) => Promise<string | null>
+): Promise<number> {
+  const targets = proposals.filter((p) => !p.proposal).slice(0, MAX_AI_DRAFTS);
+  let count = 0;
+  for (let i = 0; i < targets.length; i += 5) {
+    const batch = targets.slice(i, i + 5);
+    const drafts = await Promise.all(batch.map((p) => generate({ system: AI_SYSTEM, user: `Question : ${p.question}`, maxTokens: 300 }).catch(() => null)));
+    batch.forEach((p, j) => {
+      const text = drafts[j]?.trim().slice(0, 1500) || null;
+      p.aiDraft = text;
+      if (text) count += 1;
+    });
+  }
+  return count;
 }

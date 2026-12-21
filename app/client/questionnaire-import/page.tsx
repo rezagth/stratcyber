@@ -6,13 +6,14 @@ import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Textarea } from '@/components/ui/textarea';
 
-type Proposal = { question: string; proposal: null | { sourceQuestion: string; answer: string | null; isNotApplicable: boolean; notApplicableReason: string | null; status: string } };
-type Result = { total: number; covered: number; skipped: number; proposals: Proposal[] };
+type Proposal = { question: string; aiDraft?: string | null; proposal: null | { sourceQuestion: string; answer: string | null; isNotApplicable: boolean; notApplicableReason: string | null; status: string } };
+type Result = { total: number; covered: number; aiDrafts?: number; aiAvailable?: boolean; skipped: number; proposals: Proposal[] };
 
 /** Le client colle un questionnaire reçu et retrouve les réponses qu'il a déjà données, à relire avant envoi. */
 export default function QuestionnaireImportPage() {
   const [text, setText] = useState('');
   const [isCsv, setIsCsv] = useState(false);
+  const [withAi, setWithAi] = useState(false);
   const [result, setResult] = useState<Result | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
@@ -40,7 +41,7 @@ export default function QuestionnaireImportPage() {
     try {
       const res = await fetch('/api/client/security-answers/bulk-suggest', {
         method: 'POST', headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ text, csv: isCsv, format }),
+        body: JSON.stringify({ text, csv: isCsv, format, aiDrafts: withAi }),
       });
       if (!res.ok) { setError((await res.json().catch(() => ({}))).error ?? 'Traitement impossible.'); return; }
       if (format === 'csv') {
@@ -76,6 +77,10 @@ export default function QuestionnaireImportPage() {
             <input type="checkbox" checked={isCsv} onChange={(e) => setIsCsv(e.target.checked)} />
             Le texte vient d&apos;un fichier CSV (question en première colonne)
           </label>
+          <label className="flex items-center gap-2 text-sm">
+            <input type="checkbox" checked={withAi} onChange={(e) => setWithAi(e.target.checked)} />
+            Proposer un brouillon IA pour les questions sans réponse (seule la question est envoyée, 20 au maximum)
+          </label>
           <div className="flex gap-2">
             <Button onClick={() => run('json')} disabled={busy || !text.trim()}>Proposer des réponses</Button>
             <Button variant="outline" onClick={() => run('csv')} disabled={busy || !text.trim()}>Télécharger le CSV pré-rempli</Button>
@@ -88,6 +93,7 @@ export default function QuestionnaireImportPage() {
         <Card>
           <CardHeader>
             <CardTitle>{result.covered} réponse(s) trouvée(s) sur {result.total} question(s)</CardTitle>
+            {withAi && result.aiAvailable === false && <CardDescription>L&apos;IA n&apos;est pas activée sur cette plateforme : aucun brouillon généré.</CardDescription>}
             {result.skipped > 0 && <CardDescription>{result.skipped} ligne(s) ignorée(s) : trop courtes ou trop longues.</CardDescription>}
           </CardHeader>
           <CardContent className="space-y-4">
@@ -98,6 +104,11 @@ export default function QuestionnaireImportPage() {
                   <div className="mt-2 space-y-1 text-sm">
                     <p>{p.proposal.isNotApplicable ? `Non applicable : ${p.proposal.notApplicableReason ?? ''}` : p.proposal.answer}</p>
                     <p className="text-muted-foreground">D&apos;après : « {p.proposal.sourceQuestion} » <Badge variant="outline">{p.proposal.status}</Badge></p>
+                  </div>
+                ) : p.aiDraft ? (
+                  <div className="mt-2 space-y-1 text-sm">
+                    <p className="whitespace-pre-line">{p.aiDraft}</p>
+                    <p className="text-muted-foreground"><Badge variant="secondary">Brouillon IA</Badge> à adapter et vérifier avant envoi</p>
                   </div>
                 ) : (
                   <p className="mt-2 text-sm text-muted-foreground">Aucune réponse existante : à rédiger.</p>
