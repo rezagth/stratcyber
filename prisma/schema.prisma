@@ -69,6 +69,13 @@ model Partner {
   users         User[]
 }
 
+// Événements de paiement déjà traités : un webhook rejoué par Stripe n'est appliqué qu'une fois.
+model BillingEvent {
+  id          String   @id // identifiant de l'événement Stripe (evt_...)
+  type        String
+  processedAt DateTime @default(now())
+}
+
 // Limitation des tentatives de connexion (clé « email:… » ou « ip:… »).
 model LoginAttempt {
   key         String    @id
@@ -130,6 +137,10 @@ model Organization {
   // Essai gratuit ouvert par l'inscription en libre-service : offre Essentiel jusqu'à cette date
   // (lib/billing/plans.ts, effectivePlan).
   trialEndsAt DateTime?
+
+  // Abonnement Stripe (lib/billing/stripe.ts) : identifiants chez Stripe, jamais de donnée de carte.
+  stripeCustomerId     String? @unique
+  stripeSubscriptionId String? @unique
 
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
