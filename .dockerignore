@@ -1,0 +1,15 @@
+.git
+.github
+.next
+.pnpm-store
+.claude
+.vscode
+.vercel
+node_modules
+coverage
+.env*
+*.bundle
+*.pem
+backup-data.json
+*.backup.json
+Claude outputs
