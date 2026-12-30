@@ -133,6 +133,9 @@ export function IntegratedLayout({ children }: IntegratedLayoutProps) {
     setCompact
   }
 
+  // Accueil public : la page a son propre en-tête, sans barre latérale
+  if (pathname === '/') return <>{children}</>
+
   // Utiliser le legacy layout pour certaines routes
   if (useLegacyLayout) {
     return <LegacyLayout>{children}</LegacyLayout>
