@@ -6,6 +6,9 @@ import { computeAuditResult } from '../../lib/audit/scoring';
 import { rgpdQuestions, nis2Questions, doraQuestions, lmpQuestions, incidentQuestions, supplyChainQuestions, cloudQuestions, craQuestions, sectorSpecificQuestions } from '../../lib/audit/questions-extended';
 
 import { getServerSession } from "next-auth";
+import { organizationAllows } from '@/lib/billing/plans';
+import { generateActionPlanForAudit } from '@/lib/audit/generate-plan';
+import { logActivity } from '@/lib/activity-log';
 import { authOptions } from "@/lib/auth/options";
 
 async function getSession() {
@@ -31,7 +34,22 @@ export async function saveAudit(auditData: AuditData, organizationId?: string | 
     // Rattacher l'audit à un client : réservé à l'administrateur, et le client doit exister.
     // Sans ce rattachement, l'audit n'apparaît ni dans le plan d'action ni dans le dossier du client.
     let linkedOrganizationId: string | null = null;
-    if (organizationId) {
+    // Audit en libre-service : un compte client audite TOUJOURS sa propre organisation (lue dans la session,
+    // jamais dans les paramètres), si son offre ou son essai l'inclut. L'audit est partagé d'office avec lui
+    // et son plan d'action est généré automatiquement.
+    const selfAudit = sessionUser.role === 'client';
+    if (selfAudit) {
+      if (!sessionUser.organizationId) return { success: false, error: 'Non autorisé' };
+      const organization = await prisma.organization.findFirst({
+        where: { id: sessionUser.organizationId },
+        select: { id: true, plan: true, trialEndsAt: true },
+      });
+      if (!organization) return { success: false, error: 'Client introuvable' };
+      if (!organizationAllows(organization, 'self_audit')) {
+        return { success: false, error: 'Votre offre ne comprend pas l\'audit en libre-service.' };
+      }
+      linkedOrganizationId = organization.id;
+    } else if (organizationId) {
       if (sessionUser.role !== 'admin') return { success: false, error: 'Non autorisé' };
       const organization = await prisma.organization.findFirst({ where: { id: organizationId }, select: { id: true } });
       if (!organization) return { success: false, error: 'Client introuvable' };
@@ -50,6 +68,7 @@ export async function saveAudit(auditData: AuditData, organizationId?: string | 
       data: {
         userId,
         organizationId: linkedOrganizationId,
+        sharedWithClient: selfAudit,
         score: result.globalScore,
         maturity: result.maturity,
         recommendations: result.recommendations.join('\n'),
@@ -88,6 +107,16 @@ export async function saveAudit(auditData: AuditData, organizationId?: string | 
       },
     });
     
+    if (selfAudit && linkedOrganizationId) {
+      await generateActionPlanForAudit({
+        id: audit.id,
+        organizationId: linkedOrganizationId,
+        createdAt: audit.createdAt ?? new Date(),
+        responses: answers.map((a) => ({ question: a.questionId, answer: a.answer, score: a.score })),
+      });
+      await logActivity(sessionUser, { action: 'client.audit.self', targetType: 'audit', targetId: audit.id, organizationId: linkedOrganizationId });
+    }
+
     return { success: true, auditId: audit.id };
   } catch (error) {
     console.error('Erreur lors de la sauvegarde de l\'audit:', error);

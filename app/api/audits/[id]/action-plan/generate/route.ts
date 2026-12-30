@@ -2,7 +2,7 @@ import { NextResponse } from 'next/server';
 import { prisma } from '@/lib/db';
 import { jsonError, withApiAuth } from '@/lib/auth/api-auth';
 import { logActivity } from '@/lib/activity-log';
-import { buildActionPlanFromAudit } from '@/lib/audit/action-plan-generator';
+import { generateActionPlanForAudit } from '@/lib/audit/generate-plan';
 
 /**
  * Génère le plan d'action exécutable (module D) à partir des réponses d'un audit.
@@ -24,35 +24,17 @@ export const POST = withApiAuth<{ id: string }>(
       return jsonError("Cet audit n'est rattaché à aucun client : associez-le d'abord à un client (partage) avant de générer un plan d'action.", 400);
     }
 
-    const candidates = buildActionPlanFromAudit(audit);
-    if (candidates.length === 0) {
-      return NextResponse.json({ created: 0, skipped: 0, total: 0 });
-    }
-
-    const existing = await prisma.actionPlanItem.findMany({
-      where: { organizationId: audit.organizationId },
-      select: { title: true, category: true },
-    });
-    const existingKeys = new Set(existing.map(e => `${e.category}::${e.title}`));
-    const toCreate = candidates.filter(c => !existingKeys.has(`${c.category}::${c.title}`));
-
-    if (toCreate.length > 0) {
-      await prisma.actionPlanItem.createMany({ data: toCreate });
-    }
+    const { created, skipped, total } = await generateActionPlanForAudit({ ...audit, organizationId: audit.organizationId, responses: audit.responses.map((r) => ({ ...r, score: r.score ?? 0 })) });
 
     await logActivity(user, {
       action: 'action-plan.generate',
       targetType: 'audit',
       targetId: audit.id,
       organizationId: audit.organizationId,
-      metadata: { created: toCreate.length, skipped: candidates.length - toCreate.length },
+      metadata: { created, skipped },
     });
 
-    return NextResponse.json({
-      created: toCreate.length,
-      skipped: candidates.length - toCreate.length,
-      total: candidates.length,
-    });
+    return NextResponse.json({ created, skipped, total });
   },
   { roles: ['admin'] }
 );

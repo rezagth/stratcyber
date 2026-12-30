@@ -34,7 +34,13 @@ export default function ClientEvidencePage() {
   return (
     <div className="mx-auto max-w-3xl px-4 py-8">
       <Link href="/client" className="text-sm text-muted-foreground hover:underline">← Retour à l&apos;espace client</Link>
-      <h1 className="mt-2 mb-6 text-2xl font-semibold">Mes preuves</h1>
+      <div className="mt-2 mb-6 flex flex-wrap items-center justify-between gap-3">
+        <h1 className="text-2xl font-semibold">Mes preuves</h1>
+        {/* Dossier à remettre à un client ou à un assureur : fichier HTML à ouvrir puis imprimer en PDF. */}
+        <a href="/api/client/evidence-dossier" className="rounded-md border px-3 py-2 text-sm hover:bg-muted">
+          Télécharger mon dossier de sécurité
+        </a>
+      </div>
 
       {error && <p role="alert" className="text-sm text-red-600">{error}</p>}
       {!error && items === null && <p className="text-sm text-muted-foreground">Chargement…</p>}

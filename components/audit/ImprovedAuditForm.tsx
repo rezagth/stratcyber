@@ -72,9 +72,11 @@ const categoryColors: Partial<Record<AuditCategory, string>> = {
 
 interface ImprovedAuditFormProps {
   initialProfile?: CompanyProfile;
+  /** Audit en libre-service par un compte client : pas de choix du client, retour vers son plan d'action. */
+  selfService?: boolean;
 }
 
-export default function ImprovedAuditForm({ initialProfile }: ImprovedAuditFormProps) {
+export default function ImprovedAuditForm({ initialProfile, selfService = false }: ImprovedAuditFormProps) {
   const router = useRouter();
   const [step, setStep] = useState<'profile' | 'questions' | 'loading'>('profile');
   const [profile, setProfile] = useState<CompanyProfile>(initialProfile || defaultProfile);
@@ -86,6 +88,7 @@ export default function ImprovedAuditForm({ initialProfile }: ImprovedAuditFormP
   const [profileNotice, setProfileNotice] = useState<string | null>(null);
   const chooseClientRef = useRef<(id: string) => Promise<void>>(async () => {});
   useEffect(() => {
+    if (selfService) return;
     fetch('/api/organizations')
       .then((r) => (r.ok ? r.json() : []))
       .then((list: Array<{ id: string; name: string }>) => {
@@ -96,7 +99,7 @@ export default function ImprovedAuditForm({ initialProfile }: ImprovedAuditFormP
         if (wanted && all.some((c) => c.id === wanted)) void chooseClientRef.current(wanted);
       })
       .catch(() => setClients([]));
-  }, []);
+  }, [selfService]);
 
   const profileForm = useForm<ProfileFormData>({
     resolver: zodResolver(profileSchema),
@@ -233,13 +236,13 @@ export default function ImprovedAuditForm({ initialProfile }: ImprovedAuditFormP
         actionPlan: finalActionPlan as any, // cast for type compatibility
       };
 
-      const result = await saveAudit(auditData, organizationId || null);
+      const result = await saveAudit(auditData, selfService ? null : organizationId || null);
       
       if (result.success) {
-        router.push(organizationId ? `/dashboard/organizations/${organizationId}/action-plan` : '/dashboard');
+        router.push(selfService ? '/client/action-plan?fromAudit=1' : organizationId ? `/dashboard/organizations/${organizationId}/action-plan` : '/dashboard');
       } else {
         console.error('Erreur lors de la sauvegarde:', result.error);
-        alert("Erreur lors de la sauvegarde de l'audit. Veuillez réessayer.");
+        alert(result.error ?? "Erreur lors de la sauvegarde de l'audit. Veuillez réessayer.");
         setStep('questions');
       }
     } catch (error) {

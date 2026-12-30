@@ -1,6 +1,6 @@
 'use client';
 
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { getSession, signIn } from 'next-auth/react';
 import { useRouter } from 'next/navigation';
 import { Button } from '@/components/ui/button';
@@ -13,6 +13,13 @@ export default function LoginPage() {
   const [isLoading, setIsLoading] = useState(false);
   // Second facteur : affiché quand le serveur répond MFA_REQUIRED (mot de passe correct, MFA activée).
   const [needsTotp, setNeedsTotp] = useState(false);
+  // Retour du lien de confirmation d'adresse (inscription en libre-service).
+  const [notice, setNotice] = useState<string | null>(null);
+  useEffect(() => {
+    const params = new URLSearchParams(window.location.search);
+    if (params.get('verified') === '1') setNotice('Adresse confirmée : vous pouvez vous connecter.');
+    else if (params.get('verification') === 'invalid') setNotice('Lien de confirmation invalide ou expiré. Écrivez à contact@infracyb.fr pour en recevoir un nouveau.');
+  }, []);
 
   const handleSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
@@ -60,7 +67,7 @@ export default function LoginPage() {
         
         // Aiguillage selon le rôle : un compte client va dans son espace, jamais dans le tableau de bord.
         const session = await getSession();
-        const target = session?.user?.role === 'client' ? '/client' : '/dashboard';
+        const target = session?.user?.role === 'client' ? '/client' : session?.user?.role === 'partner' ? '/partner' : '/dashboard';
 
         // Préchargement des données critiques (administrateur uniquement)
         try {
@@ -126,6 +133,7 @@ export default function LoginPage() {
             <p className="text-sm text-muted-foreground">Accédez à votre espace sécurisé.</p>
           </div>
 
+          {notice && <p role="status" className="mb-4 rounded-md border p-3 text-sm">{notice}</p>}
           <form className="space-y-5" onSubmit={handleSubmit}>
             {error && (
               <div className="flex items-start gap-2 rounded-lg border border-destructive/30 bg-destructive/10 px-3.5 py-3 text-sm text-destructive" role="alert">
@@ -162,6 +170,12 @@ export default function LoginPage() {
               )}
             </Button>
           </form>
+          <p className="mt-4 text-center text-sm text-muted-foreground">
+            <a href="/auth/mot-de-passe-oublie" className="underline">Mot de passe oublié ?</a>
+          </p>
+          <p className="mt-2 text-center text-sm text-muted-foreground">
+            Pas encore d&apos;espace ? <a href="/inscription" className="underline">Essai gratuit de 14 jours</a>
+          </p>
           <p className="mt-6 text-center text-xs text-muted-foreground">
             <a href="/legal" className="hover:underline">Mentions légales</a>
             {' · '}
