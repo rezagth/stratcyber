@@ -51,19 +51,22 @@ export default function NIS2Documentation() {
 
   const sectors = [
     {
-      category: 'Secteurs Essentiels',
+      category: 'Annexe I : secteurs hautement critiques',
       color: 'red',
       items: [
         'Énergie (électricité, pétrole, gaz)',
         'Transport (aérien, ferroviaire, maritime, routier)',
         'Secteur bancaire et infrastructures de marchés financiers',
         'Santé',
-        'Eau potable',
-        'Infrastructure numérique'
+        'Eau potable et eaux usées',
+        'Infrastructure numérique',
+        'Gestion des services TIC (entre entreprises)',
+        'Administration publique',
+        'Espace'
       ]
     },
     {
-      category: 'Secteurs Importants',
+      category: 'Annexe II : autres secteurs critiques',
       color: 'orange',
       items: [
         'Services postaux et de courrier',
@@ -156,7 +159,7 @@ export default function NIS2Documentation() {
                   <div className="grid grid-cols-2 gap-4 mt-6">
                     <div className="bg-red-50 p-4 rounded-lg">
                       <h4 className="font-semibold text-red-900 mb-2">Sanctions</h4>
-                      <p className="text-red-800">Jusqu'à 10M€ ou 2% du CA annuel mondial</p>
+                      <p className="text-red-800">Entités essentielles : jusqu'à 10 M€ ou 2 % du CA mondial. Entités importantes : jusqu'à 7 M€ ou 1,4 %.</p>
                     </div>
                     <div className="bg-accent p-4 rounded-lg">
                       <h4 className="font-semibold text-blue-900 mb-2">Délai notification</h4>

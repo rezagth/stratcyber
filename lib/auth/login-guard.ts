@@ -43,10 +43,14 @@ export async function clearFailures(key: string): Promise<void> {
   await prisma.loginAttempt.deleteMany({ where: { key } });
 }
 
-/** Adresse IP du client : première valeur de x-forwarded-for (posée par Vercel), sinon x-real-ip. */
+/**
+ * Adresse IP du client : cf-connecting-ip, écrite par Cloudflare (le visiteur ne peut pas la choisir),
+ * sinon première valeur de x-forwarded-for, sinon x-real-ip.
+ */
 export function clientIp(headers: Record<string, string | string[] | undefined> | undefined): string {
+  const cloudflare = headers?.['cf-connecting-ip'];
   const forwarded = headers?.['x-forwarded-for'];
   const first = (Array.isArray(forwarded) ? forwarded[0] : forwarded)?.split(',')[0]?.trim();
   const real = headers?.['x-real-ip'];
-  return first || (Array.isArray(real) ? real[0] : real) || 'inconnue';
+  return (Array.isArray(cloudflare) ? cloudflare[0] : cloudflare)?.trim() || first || (Array.isArray(real) ? real[0] : real) || 'inconnue';
 }

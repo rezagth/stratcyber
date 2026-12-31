@@ -75,7 +75,7 @@ function Letter({ campaign, orgName }: { campaign: Detail; orgName: string }) {
       <p>Du {start ?? <Fill>date de début</Fill>} au {end ?? <Fill>date de fin</Fill>} inclus. En dehors de cette période, aucun contrôle n&apos;est réalisé.</p>
 
       <h2 className="font-semibold">Article 5 — Origine des contrôles</h2>
-      <p>Les contrôles proviennent des serveurs du Prestataire (hébergement Vercel, adresses IP variables) et, pour d&apos;éventuels outils complémentaires convenus par écrit, de l&apos;adresse IP <Fill>adresse IP du VPS ou « aucune »</Fill>. Les requêtes portent l&apos;identifiant « StratCyber-ControleExterne/1.0 ».</p>
+      <p>Les contrôles proviennent du serveur du Prestataire, situé en France, à l&apos;adresse IP <Fill>adresse IP du serveur</Fill> et, pour d&apos;éventuels outils complémentaires convenus par écrit, de l&apos;adresse IP <Fill>autre adresse IP ou « aucune »</Fill>. Les requêtes portent l&apos;identifiant « StratCyber-ControleExterne/1.0 ».</p>
 
       <h2 className="font-semibold">Article 6 — Engagements du Prestataire</h2>
       <ul className="list-disc pl-6">

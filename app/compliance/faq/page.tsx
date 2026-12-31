@@ -111,55 +111,53 @@ const FAQPage = () => {
       id: 'nis2-1',
       category: 'NIS2',
       question: 'Comment savoir si mon entreprise est concernée par NIS2 ?',
-      answer: `NIS2 s'applique aux entités selon deux critères : secteur d'activité et taille.
+      answer: `En général, il faut deux choses : votre activité figure dans l'annexe I ou II de la directive, et votre entreprise est de taille moyenne ou grande.
 
-**ENTITÉS ESSENTIELLES (seuils plus bas) :**
-- Énergie, Transport, Services bancaires, Infrastructures de marchés financiers, Santé, Eau potable, Eaux usées, Infrastructure numérique, Gestion des services TIC, Espace, Administrations publiques
+**1. LE SECTEUR**
+- **Annexe I (hautement critiques) :** énergie, transports, banque, infrastructures des marchés financiers, santé, eau potable, eaux usées, infrastructure numérique, gestion des services TIC entre entreprises, administration publique, espace
+- **Annexe II (autres secteurs critiques) :** poste et courrier, déchets, produits chimiques, denrées alimentaires, fabrication (dispositifs médicaux, informatique, électronique, machines, véhicules), fournisseurs numériques, recherche
 
-**ENTITÉS IMPORTANTES (seuils plus élevés) :**
-- Poste et courrier, Gestion des déchets, Fabrication/production/distribution de produits chimiques, Production/transformation/distribution de denrées alimentaires, Fabrication (dispositifs médicaux, ordinateurs, machines, véhicules), Fournisseurs de services numériques, Recherche
+**2. LA TAILLE**
+- **Grande :** 250 salariés ou plus, OU plus de 50 M€ de chiffre d'affaires ET plus de 43 M€ de bilan
+- **Moyenne :** 50 salariés ou plus, OU plus de 10 M€ de chiffre d'affaires ET plus de 10 M€ de bilan
+- **Petite ou micro :** en dessous, donc en principe hors du champ
 
-**SEUILS DE TAILLE :**
-- **Entités essentielles :** ≥ 50 salariés OU ≥ 10M€ de chiffre d'affaires
-- **Entités importantes :** ≥ 250 salariés OU ≥ 50M€ de chiffre d'affaires ET ≥ 43M€ de bilan
+**3. LE RÉSULTAT**
+- **Entité essentielle :** grande entreprise de l'annexe I
+- **Entité importante :** moyenne entreprise de l'annexe I, ou moyenne et grande entreprise de l'annexe II
 
-**MICROENTREPRISES EXEMPTÉES :**
-- < 10 salariés ET < 2M€ de chiffre d'affaires ou de bilan
+**EXCEPTIONS :** certaines entités sont visées quelle que soit leur taille, par exemple les prestataires de services de confiance, les registres de noms de domaine et les fournisseurs de services DNS.
+
+**Vous n'êtes pas concerné directement ?** Un client qui l'est peut vous demander des garanties, car il doit sécuriser ses fournisseurs.
 
 **Vérification pratique :**
-1. Identifier votre secteur d'activité principal
-2. Calculer votre taille selon les critères
-3. Consulter la liste nationale des entités désignées par l'ANSSI`,
+1. Identifier votre activité dans les annexes I et II
+2. Calculer votre taille, en comptant les entreprises liées ou partenaires
+3. Vérifier la loi française en vigueur et les informations de l'ANSSI`,
       tags: ['Périmètre', 'Entités essentielles', 'Entités importantes', 'Seuils']
     },
     {
       id: 'nis2-2',
       category: 'NIS2',
       question: 'Quelles sanctions risque-t-on en cas de non-conformité NIS2 ?',
-      answer: `NIS2 prévoit des sanctions administratives et pénales proportionnées :
+      answer: `La directive fixe les plafonds ci-dessous. La loi française peut les préciser : vérifiez le texte en vigueur.
 
 **SANCTIONS ADMINISTRATIVES :**
-- **Entités essentielles :** jusqu'à 10M€ ou 2% du chiffre d'affaires annuel mondial
-- **Entités importantes :** jusqu'à 7M€ ou 1,4% du chiffre d'affaires annuel mondial
+- **Entités essentielles :** jusqu'à 10 M€ ou 2 % du chiffre d'affaires annuel mondial, le montant le plus élevé étant retenu
+- **Entités importantes :** jusqu'à 7 M€ ou 1,4 % du chiffre d'affaires annuel mondial, le montant le plus élevé étant retenu
 
-**SANCTIONS PERSONNELLES :**
-- Suspension temporaire des dirigeants
-- Interdiction d'exercer des fonctions de direction
-- Ces mesures peuvent viser les dirigeants des entités essentielles
+**DIRIGEANTS :**
+- Ils doivent approuver les mesures de sécurité, surveiller leur mise en œuvre et se former
+- Pour une entité essentielle, une interdiction temporaire d'exercer des fonctions de direction peut être demandée en dernier recours
 
-**SANCTIONS PÉNALES (droit français) :**
-- Amendes pénales pour entrave aux contrôles
-- Sanctions pour manquement aux obligations de notification
-
-**FACTEURS AGGRAVANTS :**
-- Récidive
+**CE QUI EST PRIS EN COMPTE :**
+- Gravité et durée du manquement, récidive
+- Dommages causés
+- Mesures prises pour les limiter
 - Coopération avec les autorités
-- Ampleur du préjudice
-- Mesures prises pour atténuer le dommage
 
-**CUMUL POSSIBLE :**
-- Sanctions NIS2 + sanctions RGPD si traitement de données personnelles
-- Sanctions sectorielles spécifiques (ARCEP, ACPR, etc.)
+**ET LE RGPD ?**
+- Si la CNIL a déjà infligé une amende pour les mêmes faits, il n'y a pas de seconde amende au titre de NIS2 ; d'autres mesures restent possibles
 
 **Bonnes pratiques :**
 - Mise en place d'un programme de conformité

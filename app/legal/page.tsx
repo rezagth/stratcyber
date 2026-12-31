@@ -29,8 +29,8 @@ export default function LegalPage() {
       <Card>
         <CardHeader><CardTitle>Hébergement</CardTitle></CardHeader>
         <CardContent className="space-y-2">
-          <p><strong>Application :</strong> Vercel Inc., 440 N Barranca Ave #4133, Covina, CA 91723, États-Unis — vercel.com</p>
-          <p><strong>Base de données :</strong> Neon (base PostgreSQL gérée) — neon.tech</p>
+          <p><strong>Application et base de données :</strong> serveur exploité directement par {id.legalName}, situé en France (coordonnées ci-dessus).</p>
+          <p><strong>Acheminement et protection des connexions :</strong> Cloudflare, Inc., 101 Townsend St, San Francisco, CA 94107, États-Unis (cloudflare.com).</p>
         </CardContent>
       </Card>
 

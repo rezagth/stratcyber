@@ -72,7 +72,7 @@ const GlossairePage = () => {
     // NIS2
     {
       term: 'Entité essentielle',
-      definition: 'Organisation fournissant des services essentiels dans les secteurs critiques (énergie, transport, santé, etc.) selon NIS2.',
+      definition: 'En général, grande entreprise d\'un secteur hautement critique (annexe I de NIS2 : énergie, transports, santé, etc.). Les moyennes entreprises de ces secteurs sont des entités importantes.',
       category: 'NIS2',
       regulation: 'NIS2',
       relatedTerms: ['Entité importante', 'OSE', 'Secteurs critiques']

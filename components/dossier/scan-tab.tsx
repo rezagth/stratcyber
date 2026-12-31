@@ -74,7 +74,7 @@ export function ScanTab({ organizationId }: { organizationId: string }) {
         <CardContent className="space-y-2 text-sm">
           <p>{SCAN_INTRO}</p>
           <details className="rounded-md border p-2">
-            <summary className="cursor-pointer font-medium">Ce que tu fais de ton côté (StratCyber tourne sur Vercel, il ne peut pas tout faire)</summary>
+            <summary className="cursor-pointer font-medium">Ce que tu fais de ton côté (StratCyber ne peut pas tout faire)</summary>
             <div className="mt-2 space-y-3">
               {OWN_SIDE_TOOLS.map((tool) => (
                 <div key={tool.name} className="space-y-1">

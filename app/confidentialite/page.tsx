@@ -59,9 +59,9 @@ export default function PrivacyPage() {
       <Card>
         <CardHeader><CardTitle>Sous-traitants</CardTitle></CardHeader>
         <CardContent className="space-y-2">
+          <p>L&apos;application et la base de données sont hébergées en France, sur un serveur que nous exploitons nous-mêmes.</p>
           <ul className="list-disc space-y-2 pl-5">
-            <li><strong>Vercel Inc.</strong> : hébergement de l&apos;application.</li>
-            <li><strong>Neon</strong> : hébergement de la base de données.</li>
+            <li><strong>Cloudflare, Inc.</strong> : acheminement et protection des connexions entre votre navigateur et notre serveur.</li>
             <li><strong>Resend</strong> : envoi des e-mails (relances, documents), lorsque l&apos;envoi d&apos;e-mails est activé.</li>
             <li><strong>Anthropic</strong> : aide à la rédaction par intelligence artificielle, lorsqu&apos;elle est activée ; seuls les textes soumis à l&apos;outil lui sont transmis.</li>
           </ul>

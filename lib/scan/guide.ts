@@ -19,7 +19,7 @@ export const STEP_HELP = {
 
 export type OwnSideTool = { name: string; when: string; command?: string; caution: string };
 
-/** Ce que StratCyber (hébergé sur Vercel) ne peut pas faire : à lancer toi-même, depuis ton VPS, puis à saisir en constats manuels. */
+/** Ce que StratCyber ne peut pas faire : à lancer toi-même, depuis ton VPS, puis à saisir en constats manuels. */
 export const OWN_SIDE_TOOLS: OwnSideTool[] = [
   {
     name: 'Test TLS approfondi (anciens protocoles, chiffrements faibles)',
@@ -31,7 +31,7 @@ export const OWN_SIDE_TOOLS: OwnSideTool[] = [
     name: 'Ports ouverts sur les adresses IP du client (nmap)',
     when: "Seulement si le client possède ses adresses IP (serveur dédié, IP fixe du bureau) ET qu'elles sont écrites dans la lettre.",
     command: 'nmap -sT -sV --version-light -Pn --top-ports 100 -T3 -oN ports-exemple.txt 203.0.113.10',
-    caution: "Jamais sur une IP d'hébergement mutualisé, de CDN (Cloudflare...) ou de Vercel : elle n'appartient pas au client. Remplace l'adresse d'exemple par celle de la lettre. Lance-le depuis ton VPS (note son IP dans la lettre), pas depuis ta connexion personnelle.",
+    caution: "Jamais sur une IP d'hébergement mutualisé, ou de CDN (Cloudflare, Vercel...) : elle n'appartient pas au client. Remplace l'adresse d'exemple par celle de la lettre. Lance-le depuis ton VPS (note son IP dans la lettre), pas depuis ta connexion personnelle.",
   },
   {
     name: 'Scan applicatif du site (Nuclei, ZAP)',
