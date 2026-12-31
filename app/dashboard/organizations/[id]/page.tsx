@@ -24,6 +24,7 @@ import { GovernanceTab } from '@/components/dossier/governance-tab';
 import { SuppliersTab } from '@/components/dossier/suppliers-tab';
 import { BudgetTab } from '@/components/dossier/budget-tab';
 import { TrainingTab } from '@/components/dossier/training-tab';
+import { VISIT_NOTE_PREFIX } from '@/lib/audit/visit-grid';
 import { MonthlyReportButton } from '@/components/monthly-report-button';
 import { ClientAccountsTab } from '@/components/dossier/client-accounts-tab';
 import { ClientSynthesis } from '@/components/dossier/client-synthesis';
@@ -49,6 +50,8 @@ type InternalNote = { id: string; content: string; createdAt: string };
 const SECTORS = ['Finance', 'Santé', 'Énergie', 'Transport', 'Numérique', 'Administration', 'Industrie', 'Commerce', 'Autre'];
 const SIZES = ['TPE', 'PME', 'ETI', 'GE'];
 const NIS2_OPTIONS = ['Oui', 'Non', 'Incertain'];
+// Écrites par le CRM, pas pendant la présentation du rapport.
+const AUTO_DECISIONS = new Set(['Mission démarrée dans le CRM', 'Contrat envoyé']);
 const RGPD_OPTIONS = ['Oui', 'Non'];
 const ISO_OPTIONS = ['Non engagé', 'En cours', 'Certifié'];
 
@@ -175,6 +178,8 @@ export default function OrganizationDossierPage({ params }: { params: Promise<{ 
         profileComplete={Boolean(org.sector && org.size && org.headcount && org.missionScope)}
         applicabilityAssessed={Boolean(org.applicabilityAssessedAt)}
         hasContact={contacts.length > 0}
+        visitDone={notes.some((n) => n.content.startsWith(VISIT_NOTE_PREFIX))}
+        hasDecision={decisions.some((d) => !AUTO_DECISIONS.has(d.title))}
         goToTab={goToTab}
       />
 
