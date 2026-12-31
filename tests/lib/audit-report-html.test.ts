@@ -146,3 +146,24 @@ describe('rapport d’audit — plan en blocs 30 / 60 / 90 jours', () => {
     expect(html).not.toContain('De 31 à 60 jours');
   });
 });
+
+describe('annexe technique — lisible', () => {
+  it('affiche le texte des questions et des réponses, pas leurs codes', () => {
+    const html = buildAuditReportHtml(base({
+      responses: [
+        { question: 't3', answer: '2', category: 'Technique', score: 2 },
+        { question: 'h7', answer: '', category: 'Technique', score: 0 },
+        { question: 'grc1', answer: 'Non', category: 'GRC', score: 5 / 3 },
+      ],
+    }));
+    expect(html).toContain('Les données sont-elles sauvegardées régulièrement');
+    expect(html).not.toContain('<td>t3</td>');
+    expect(html).toContain('<td>Un peu</td>');
+    expect(html).toContain('<td>Ne sait pas</td>');
+    expect(html).toContain('1.7/5');
+  });
+  it('ne répète pas des conseils généraux quand un plan existe', () => {
+    const html = buildAuditReportHtml(base({ recommendations: ['Déployer un antivirus à jour.'], actionItems: [{ title: 'Activer la MFA', description: null, priority: 'Haute', responsible: null, dueDate: null }] }));
+    expect(html).not.toContain('Déployer un antivirus à jour.');
+  });
+});

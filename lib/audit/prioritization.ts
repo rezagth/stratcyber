@@ -17,7 +17,7 @@ export type Priority = 'Critique' | 'Haute' | 'Moyenne' | 'Faible';
 export type PrioritizableAction = { title: string; category: string };
 
 const CRITICAL_PATTERN =
-  /sauvegard|mfa|multi-?facteur|double authentification|authentification|mot(s)? de passe|correctif|patch|mise(s)? à jour|antivirus|antimalware|chiffrement|rançon|violation|notification|72\s?h|incident|accès privilégi|segmentation|pare-?feu/i;
+  /sauvegard|mfa|multi-?facteur|double authentification|authentification|mot(s)? de passe|correctif|patch|mise(s)? à jour|antivirus|antimalware|chiffrement|rançon|violation|notification|72\s?h|incident|accès privilégi|segmentation|pare-?feu|virement|permissions? d['\u2019]accès/i;
 
 /** Engagements et clauses : un mot-clé technique (« mises à jour ») n'en fait pas une mesure technique de base. */
 const CONTRACT_PATTERN = /s['\u2019]engager|engagement|dur\u00e9e de fourniture|clause|contrat/i;
@@ -75,7 +75,7 @@ export const PHASE1_DAYS = 90;
 export const PHASE2_WAVE_GAP_DAYS = 30;
 
 const QUICK_PATTERN =
-  /mfa|multi-?facteur|double authentification|mises? à jour|correctif|patch|désigner|nommer|point de contact|activer|antivirus|antimalware|mots? de passe/i;
+  /mfa|multi-?facteur|double authentification|mises? à jour|correctif|patch|désigner|nommer|point de contact|activer|antivirus|antimalware|mots? de passe|virement/i;
 const HEAVY_PATTERN =
   /certification|iso\s?27001|ebios|cartograph|analyse de risques|audit|continuité|\bpca\b|\bpra\b|documenter|registre|politique|procédure|formaliser|résilience|programme|schéma directeur/i;
 

@@ -1,6 +1,7 @@
 import type { AuditReportData } from '@/lib/audit-report/data';
 import { getProviderIdentity } from '@/lib/contract/provider';
 import { referencesForResponses, NOT_COVERED_SCOPE } from '@/lib/audit/sources';
+import { questionText, readableAnswer } from '@/lib/audit/question-text';
 
 function esc(value: unknown): string {
   return String(value ?? '')
@@ -56,7 +57,7 @@ export function planBlocks<T extends { dueDate?: Date | string | null }>(
   return blocks.filter((b) => b.items.length > 0).map(({ label, items }) => ({ label, items }));
 }
 
-const MAX_RESPONSES = 50;
+const MAX_RESPONSES = 100;
 
 /** Libellés lisibles des domaines internes (le client ne doit pas lire « GRC » ou « SupplyChain »). */
 const CATEGORY_LABELS: Record<string, string> = {
@@ -155,7 +156,7 @@ export function buildAuditReportHtml(data: AuditReportData, summary: string[] = 
       scan.findings.map((f) => [esc(f.host), esc(f.severity), esc(f.title), esc(f.detail)]))}
   `) : ''}
 
-  ${recommendations.length > 0 ? section('Recommandations', `<ol>${recommendations.map((r) => `<li>${esc(r)}</li>`).join('')}</ol>`) : ''}
+  ${actionItems.length === 0 && recommendations.length > 0 ? section('Recommandations', `<ol>${recommendations.map((r) => `<li>${esc(r)}</li>`).join('')}</ol>`) : ''}
 
   ${section("Plan d'action", actionItems.length > 0
     ? planBlocks(actionItems, audit.createdAt).map((blk) => `
@@ -198,7 +199,7 @@ export function buildAuditReportHtml(data: AuditReportData, summary: string[] = 
 
   ${detail === 'full' && responses.length > 0 ? section('Détail des réponses', `
     ${table(['Question', 'Réponse', 'Domaine', 'Score'],
-      responses.slice(0, MAX_RESPONSES).map((r) => [esc(r.question), esc(r.answer), esc(categoryLabel(r.category)), r.score === null ? '—' : `${esc(r.score)}/5`]))}
+      responses.slice(0, MAX_RESPONSES).map((r) => [esc(questionText(r.question)), esc(readableAnswer(r.question, r.answer)), esc(categoryLabel(r.category)), r.score === null ? '—' : `${esc(Math.round(r.score * 10) / 10)}/5`]))}
     ${responses.length > MAX_RESPONSES ? `<p class="muted">Et ${responses.length - MAX_RESPONSES} autres réponses.</p>` : ''}
   `) : ''}
 
@@ -211,7 +212,7 @@ export function buildAuditReportHtml(data: AuditReportData, summary: string[] = 
         `<li>${esc(src.label)} — ${esc(src.url)} (vérifié le ${esc(fmtDate(src.verifiedOn))})${src.note ? `<br><span class="muted">${esc(src.note)}</span>` : ''}</li>`).join('')}</ul>` : ''}
       ${consultantResponses.length > 0 ? `<p style="margin-top:10px"><strong>Points à valider par le consultant (sans source officielle vérifiée, hors score)</strong></p>
         <p class="muted">Ces points sont déclaratifs : ils ne comptent pas dans le score et sont à valider par le consultant InfraCyb avant toute conclusion.</p>
-        ${table(['Question', 'Réponse'], consultantResponses.map((r) => [esc(r.question), esc(r.answer)]))}` : ''}
+        ${table(['Question', 'Réponse'], consultantResponses.map((r) => [esc(questionText(r.question)), esc(readableAnswer(r.question, r.answer))]))}` : ''}
       ${unsourcedCount > 0 ? `<p style="margin-top:6px"><strong>${esc(unsourcedCount)} réponse(s) de cet audit portent sur des questions sans source vérifiée</strong> (ancien questionnaire) : à ne pas considérer comme fondées sur un texte officiel.</p>` : ''}
     `);
   })()}

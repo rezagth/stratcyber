@@ -2,6 +2,7 @@ import { prisma } from '@/lib/db';
 import { clientAuditWhere } from '@/lib/auth/access';
 import type { AuthedUser } from '@/lib/auth/api-auth';
 import { isActionable, severityRank } from '@/lib/scan/severity';
+import { buildBrief } from '@/lib/audit-report/topics';
 
 export type AuditReportScanFinding = {
   host: string;
@@ -44,7 +45,8 @@ function parsePlan(raw: string | null): AuditReportPlanItem[] {
  * Données du rapport PDF d'un audit. Le périmètre vient de la session, jamais de l'URL :
  * - admin / user : leurs propres audits (userId) ; rapport complet (domaines, conformité, réponses) ;
  * - client : les audits de SON organisation explicitement partagés ; rapport limité aux champs
- *   que l'espace client expose déjà (score, maturité, recommandations, plan d'action).
+ *   que l'espace client expose déjà (score, maturité, recommandations, plan d'action), sans les réponses ;
+ * - `brief` : les sujets du rapport client, calculés ici à partir des réponses d'un audit déjà partagé.
  * Renvoie null si l'audit est absent OU hors périmètre (même réponse : pas d'énumération).
  */
 export async function buildAuditReportData(user: AuthedUser, auditId: string) {
@@ -60,9 +62,7 @@ export async function buildAuditReportData(user: AuthedUser, auditId: string) {
 
   const audit = await prisma.audit.findFirst({
     where,
-    include: isClient
-      ? undefined
-      : { responses: true, complianceScores: true },
+    include: isClient ? { responses: true } : { responses: true, complianceScores: true },
   });
   if (!audit) return null;
 
@@ -106,7 +106,9 @@ export async function buildAuditReportData(user: AuthedUser, auditId: string) {
     }
   }
 
-  const responses = 'responses' in audit && Array.isArray(audit.responses) ? audit.responses : [];
+  const allResponses = 'responses' in audit && Array.isArray(audit.responses) ? audit.responses : [];
+  const brief = buildBrief({ score: audit.score ?? null, responses: allResponses });
+  const responses = isClient ? [] : allResponses; // le client ne reçoit pas le détail brut
   const compliance = 'complianceScores' in audit && Array.isArray(audit.complianceScores) ? audit.complianceScores : [];
 
   const byCategory = new Map<string, number[]>();
@@ -120,6 +122,7 @@ export async function buildAuditReportData(user: AuthedUser, auditId: string) {
   }));
 
   return {
+    brief,
     organizationName: organization?.name ?? null,
     detail: isClient ? ('summary' as const) : ('full' as const),
     audit: {

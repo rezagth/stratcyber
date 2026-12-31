@@ -76,6 +76,15 @@ describe('GET /api/audits/[id]/report-pdf', () => {
     expect(data.detail).toBe('summary');
     expect(data.responses).toEqual([]);
     expect(data.compliance).toEqual([]);
+    // L'annexe technique n'est jamais servie à un client, même demandée.
+    await GET(req('/api/audits/audit-a/report-pdf?version=technique'), ctx({ id: 'audit-a' }));
+    expect(vi.mocked(renderAuditReportPdf).mock.calls[1][2]).toBe('client');
+  });
+
+  it('l’annexe technique est servie au propriétaire sur demande', async () => {
+    loginAs(userA);
+    await GET(req('/api/audits/audit-a/report-pdf?version=technique'), ctx({ id: 'audit-a' }));
+    expect(vi.mocked(renderAuditReportPdf).mock.calls[0][2]).toBe('technique');
   });
 
   it("un client n'obtient ni un audit non partagé, ni celui d'une autre organisation, ni sans organisation (404)", async () => {

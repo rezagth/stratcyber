@@ -251,6 +251,9 @@ export default function AuditDetailPage() {
             <FileText className="h-4 w-4 mr-2" />
             Aperçu
           </Button>
+          <Button variant="outline" asChild>
+            <a href={`/api/audits/${audit.id}/report-pdf?version=technique`}>Annexe technique</a>
+          </Button>
           <Button onClick={handleGeneratePdfReport} disabled={generatingPdf}>
             {generatingPdf ? (
               <>
@@ -260,7 +263,7 @@ export default function AuditDetailPage() {
             ) : (
               <>
                 <Download className="h-4 w-4 mr-2" />
-                Rapport PDF
+                Rapport client
               </>
             )}
           </Button>
